@@ -5,7 +5,8 @@ import "../styles/globals.css";
 import type { Metadata, Viewport } from "next";
 
 import Header from "@/components/Header";
-import { FavoritesProvider } from "@/components/useFavorites";
+import { ConvertFavorites } from "@/lib/favorites";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: {
@@ -14,11 +15,11 @@ export const metadata: Metadata = {
   },
 
   description:
-    "Fast artist search, top albums, concerts, and previews.",
+    "Look up an artist or album and see who played on it.",
 
   openGraph: {
     title: "Artist Explorer",
-    description: "Find artists, albums and gigs.",
+    description: "Look up an artist or album and see who played on it.",
     type: "website",
   },
 
@@ -26,9 +27,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
   },
 
-  metadataBase: process.env.NEXT_PUBLIC_SITE_URL
-    ? new URL(process.env.NEXT_PUBLIC_SITE_URL)
-    : undefined,
+  metadataBase: new URL(SITE_URL),
 };
 
 export const viewport: Viewport = {
@@ -79,7 +78,7 @@ export default function RootLayout({
           Skip to content
         </a>
 
-        <FavoritesProvider>
+        <ConvertFavorites />
           <div className="flex min-h-screen flex-col">
             <Header />
 
@@ -96,8 +95,11 @@ export default function RootLayout({
             >
               {children}
             </main>
+
+            <footer className="container-x pb-24 pt-6 text-xs text-muted md:pb-8">
+              Data from <a className="underline" href="https://musicbrainz.org">MusicBrainz</a> and <a className="underline" href="https://listenbrainz.org">ListenBrainz</a>, covers from the <a className="underline" href="https://coverartarchive.org">Cover Art Archive</a>, texts from <a className="underline" href="https://www.wikipedia.org">Wikipedia</a>. Covers belong to their owners.
+            </footer>
           </div>
-        </FavoritesProvider>
       </body>
     </html>
   );

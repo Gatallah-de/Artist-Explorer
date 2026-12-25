@@ -1,73 +1,15 @@
-
 // src/app/page.tsx
 
+import Cover from "@/components/Cover";
+import MusicLink from "@/components/MusicLink";
 import Search from "@/components/Search";
-import ExampleCard from "@/components/ExampleCard";
-import { SEED_ARTISTS } from "@/data/seedArtists";
-import { headers } from "next/headers";
+import { SEEDS } from "@/server/known";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Static, with six other artists every day
+export const revalidate = 86400;
 
-function pickRandom<T>(arr: readonly T[], n: number): T[] {
-  const a = arr.slice();
-  const count = Math.max(0, Math.min(n, a.length));
-
-  for (let i = 0; i < count; i++) {
-    const j = i + Math.floor(Math.random() * (a.length - i));
-    [a[i], a[j]] = [a[j]!, a[i]!];
-  }
-
-  return a.slice(0, count);
-}
-
-async function absBase() {
-  const h = await headers();
-
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  const host = h.get("host") ?? "localhost:3000";
-
-  return `${proto}://${host}`;
-}
-
-async function fetchThumbs(ids: string[]) {
-  const base = await absBase();
-
-  const unique = Array.from(new Set(ids)).filter(Boolean);
-
-  const map = new Map<string, string | undefined>();
-
-  await Promise.all(
-    unique.map(async (id) => {
-      try {
-        const r = await fetch(
-          `${base}/api/artist-image?id=${encodeURIComponent(id)}`,
-          {
-            cache: "force-cache",
-            next: { revalidate: 3600 },
-          }
-        );
-
-        const j = (await r.json().catch(() => null)) as
-          | { ok?: boolean; url?: string }
-          | null;
-
-        map.set(id, j?.ok ? j.url : undefined);
-      } catch {
-        map.set(id, undefined);
-      }
-    })
-  );
-
-  return (id: string) => map.get(id);
-}
-
-export default async function HomePage() {
-  const examples = pickRandom(SEED_ARTISTS, 6);
-
-  const getThumb = await fetchThumbs(
-    examples.map((artist) => artist.id)
-  );
+export default function HomePage() {
+  const examples = [...SEEDS].sort(() => Math.random() - 0.5).slice(0, 6);
 
   return (
     <div className="flex flex-1 flex-col space-y-10 md:space-y-16 lg:space-y-20">
@@ -133,7 +75,7 @@ export default async function HomePage() {
               md:text-base
             "
           >
-            Discover top albums, tracks, and more — no login required.
+            Look up an artist or album and see who played on it.
           </p>
 
           {/* SEARCH */}
@@ -205,8 +147,6 @@ export default async function HomePage() {
   "
 >
             {examples.map((artist) => {
-              const thumb = getThumb(artist.id);
-
               return (
                 <li
                   key={artist.id}
@@ -223,13 +163,10 @@ export default async function HomePage() {
                     md:justify-self-center
                   "
                 >
-                  <ExampleCard
-                    id={artist.id}
-                    name={artist.name}
-                    kind="artist"
-                    {...(thumb ? { thumb } : {})}
-                    className="h-full"
-                  />
+                  <MusicLink kind="artist" id={artist.id} title={artist.name} cover={artist.cover} className="block overflow-hidden rounded-2xl border border-token bg-[#111321]">
+                    <Cover id={artist.cover} title={artist.name} sizes="230px" decorative className="aspect-square w-full" />
+                    <h3 className="p-4 text-base font-semibold leading-tight">{artist.name}</h3>
+                  </MusicLink>
                 </li>
               );
             })}
