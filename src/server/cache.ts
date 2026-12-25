@@ -7,6 +7,7 @@ const DAY = 60 * 60 * 24;
 // CACHE_SECONDS shortens every lifetime; the outage test uses it.
 const override = Number(process.env.CACHE_SECONDS) || undefined;
 export const MONTH = override ?? 30 * DAY;
+export const YEAR = override ?? 365 * DAY;
 export const WEEK = override ?? 7 * DAY;
 
 type Loaders = { aeLoaders?: Record<string, (...args: string[]) => Promise<unknown>> };

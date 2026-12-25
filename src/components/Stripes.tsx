@@ -13,10 +13,10 @@ const REST = 150; // ms the mouse has to rest on a stripe before it opens
 const LONGEST = 150; // ms a stripe waits for its cover; then it opens in its colours
 const coverOf = (r: Item) => r.cover ?? (r.kind === "artist" ? undefined : r.id);
 
-type Props = { items: Item[]; on: string; onPick: (id: string) => void; colours: Palettes; label: string };
+type Props = { items: Item[]; on: string; onPick: (id: string) => void; colours: Palettes; label: string; /** Their widest covers are stored */ sharp?: boolean };
 
 /** A row of records, each drawn in the colours of its cover. One of them is open. */
-export default function Stripes({ items, on, onPick, colours, label }: Props) {
+export default function Stripes({ items, on, onPick, colours, label, sharp }: Props) {
   const timer = useRef<number>(undefined);
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -134,7 +134,7 @@ export default function Stripes({ items, on, onPick, colours, label }: Props) {
               {palette?.length
                 ? [...palette].sort((a, b) => luminance(a[0]) - luminance(b[0])).map(([hex, share], i) => <i key={i} style={{ background: hex, flexGrow: share }} />)
                 : <i className="blank" />}
-              {open && <Cover id={cover} title={r.title} sizes="300px" eager decorative />}
+              {open && <Cover id={cover} title={r.title} sizes="(min-width:821px) 300px, 230px" eager decorative sharp={sharp} />}
             </MusicLink>
           </li>
         );

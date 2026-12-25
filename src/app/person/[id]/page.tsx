@@ -85,7 +85,7 @@ function View({ id, came, person, cover, later, children }: Shared & { person: P
         </div>
         {top && (
           <MusicLink kind="album" id={top.id} title={top.title} sub={top.by} cover={top.id} className="big wide-only" label={`Open ${top.title}`}>
-            <Cover id={top.id} title={top.title} sizes="360px" eager decorative />
+            <Cover id={top.id} title={top.title} sizes="(min-width:821px) 360px, 1px" eager decorative />
           </MusicLink>
         )}
       </div>

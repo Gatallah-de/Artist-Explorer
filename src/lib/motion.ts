@@ -48,15 +48,16 @@ type Picture = { src: string; width: number; img: HTMLImageElement };
 const pictures = new Map<string, Picture>(); // cover: the sharpest picture the browser has loaded
 const palettes: Palettes = {};
 
+export const widthOf = (src: string) => Number(/(\d+)\.webp/.exec(src)?.[1] ?? 0);
 export const pictureOf = (id: string) => pictures.get(id);
 export function keepPicture(id: string, src: string, loaded?: HTMLImageElement) {
-  const width = Number(/(\d+)\.webp/.exec(src)?.[1] ?? 0);
+  const width = widthOf(src);
   if ((pictures.get(id)?.width ?? 0) >= width) return;
   // Holding on to the element keeps the picture in memory, so it can be shown at once
   if (loaded) return void pictures.set(id, { src, width, img: loaded });
   const img = new Image();
   img.src = src;
-  void img.decode().then(() => pictures.set(id, { src, width, img }), () => undefined);
+  void img.decode().then(() => keepPicture(id, src, img), () => undefined);
 }
 /** Draws a loaded picture at once, cut to a square like the covers on the page. */
 export function drawCover(canvas: HTMLCanvasElement, from: HTMLImageElement | HTMLCanvasElement, width: number) {

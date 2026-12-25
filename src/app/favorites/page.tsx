@@ -5,7 +5,7 @@ import Cover from "@/components/Cover";
 import MusicLink from "@/components/MusicLink";
 import Paint from "@/components/Paint";
 import Stripes from "@/components/Stripes";
-import type { Palettes } from "@/lib/colours";
+import { themeOf, type Palettes } from "@/lib/colours";
 import { removeFavorite, useFavorites, type Favorite } from "@/lib/favorites";
 import { isMbid } from "@/lib/ids";
 
@@ -40,8 +40,8 @@ export default function FavoritesPage() {
       </div>
       <Stripes items={items} on={now.id} onPick={setPicked} colours={colours} label="Your favourites" />
       <div className="wrap part">
-        <Group title="Artists" items={favorites.filter((f) => f.kind === "artist")} />
-        <Group title="Albums" items={favorites.filter((f) => f.kind === "album")} />
+        <Group colours={colours} title="Artists" items={favorites.filter((f) => f.kind === "artist")} />
+        <Group colours={colours} title="Albums" items={favorites.filter((f) => f.kind === "album")} />
         <p>The list stays in this browser.</p>
       </div>
     </>
@@ -64,7 +64,7 @@ function useColours(favorites: Favorite[]) {
   return colours;
 }
 
-function Group({ title, items }: { title: string; items: Favorite[] }) {
+function Group({ title, items, colours }: { title: string; items: Favorite[]; colours: Palettes }) {
   if (!items.length) return null;
   return (
     <section>
@@ -73,7 +73,7 @@ function Group({ title, items }: { title: string; items: Favorite[] }) {
         {[...items].sort((a, b) => a.title.localeCompare(b.title)).map((f) => (
           <li key={f.id}>
             <MusicLink kind={f.kind} id={f.id} title={f.title} cover={f.cover}>
-              <Cover id={f.cover} title={f.title} sizes="(min-width:820px) 190px, 45vw" decorative />
+              <Cover id={f.cover} title={f.title} sizes="(min-width:820px) 190px, 45vw" decorative tint={colours[f.cover ?? ""]?.length ? themeOf(colours[f.cover ?? ""]).bg : undefined} />
               <b>{f.title}</b>
             </MusicLink>
             <button type="button" className="text" aria-label={`Remove ${f.title}`} onClick={() => removeFavorite(f.kind, f.id)}>Remove</button>

@@ -69,6 +69,42 @@ test("an album without a cover shows its title instead", async ({ page }) => {
   await expect(page.locator(".big .sleeve")).toHaveText("Other Rooms");
 });
 
+test("the big cover is there at once, and the sharp one takes its place without a gap or a jump", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((go) => { release = go; });
+  await page.route("**/640.webp", async (route) => { await held; await route.continue(); });
+  await page.addInitScript(() => {
+    const draw = CanvasRenderingContext2D.prototype.drawImage as (...args: unknown[]) => void;
+    CanvasRenderingContext2D.prototype.drawImage = function (this: CanvasRenderingContext2D, ...args: unknown[]) {
+      Object.assign(this.canvas, { from: (args[0] as HTMLImageElement).src });
+      draw.apply(this, args);
+    };
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/album/${NIGHT_FERRY}`);
+  // The file on the screen: of the picture, or of the one its copy was drawn from
+  const cover = page.locator(".big [data-cover]");
+  const file = () => cover.evaluate((el: HTMLImageElement | (HTMLCanvasElement & { from?: string })) => (el instanceof HTMLCanvasElement ? el.from : el.complete && el.currentSrc) || "");
+  await expect(cover).toHaveCount(1); // the loading page has gone
+  await expect.poll(file).toContain("/320.webp");
+  const before = await cover.boundingBox();
+  // From here on, every frame must show a loaded picture or its drawn copy
+  await page.evaluate(() => {
+    const seen = { empty: 0 };
+    Object.assign(window, { seen });
+    const look = () => {
+      const el = document.querySelector(".big [data-cover]");
+      if (!(el instanceof HTMLCanvasElement) && !(el instanceof HTMLImageElement && el.complete && el.naturalWidth)) seen.empty++;
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  release();
+  await expect.poll(file).toContain("/640.webp");
+  expect(await page.evaluate(() => (window as unknown as { seen: { empty: number } }).seen.empty)).toBe(0);
+  expect(await cover.boundingBox()).toEqual(before);
+});
+
 test("an old Spotify link leads to the new address", async ({ page }) => {
   await page.goto(`/artist/${OLD_ARTIST}`);
   await expect(page).toHaveURL(`/artist/${ARTIST.id}`);
