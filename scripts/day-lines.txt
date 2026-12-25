@@ -1,4 +1,4 @@
-# The line about a person for the record of the day, written by hand: album | artist | line.
+# The line about a person for the record of the day, written one by one: album | artist | line.
 # scripts/build-days.mjs checks it against the credits. The person in [ ] has to play or sing on this
 # album and on every album in “ ”. [Questlove=?uestlove] if the credits write the name differently.
 Random Access Memories | Daft Punk | [Nile Rodgers] plays guitar here. You may know that guitar from “Let’s Dance” by David Bowie.
