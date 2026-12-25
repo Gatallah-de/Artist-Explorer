@@ -7,7 +7,8 @@ const [WIDTH, HEIGHT, EDGE] = [1200, 1500, 60];
 export async function drawPoster(items: Favorite[], colours: Palettes): Promise<Blob | null> {
   const theme = matchMedia(DARK).matches ? NIGHT : DAY;
   const family = getComputedStyle(document.body).fontFamily;
-  await Promise.all([700, 800].map((weight) => document.fonts.load(`${weight} 40px ${family}`)));
+  // Settled is enough: this also fails where only the fallback is missing, which needs Arial
+  await Promise.allSettled([700, 800].map((weight) => document.fonts.load(`${weight} 40px ${family}`)));
   const canvas = Object.assign(document.createElement("canvas"), { width: WIDTH, height: HEIGHT });
   // The titles take as much room as they need, the stripes the rest
   const columns = items.length > 20 ? 3 : items.length > 8 ? 2 : 1;

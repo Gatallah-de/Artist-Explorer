@@ -66,7 +66,8 @@ test("a broken link to a crate says so", async ({ page }) => {
   await expect(page.getByText("This link is broken or incomplete.")).toBeVisible();
 });
 
-test("favourites can be downloaded as a picture", async ({ page }) => {
+test("favourites can be downloaded as a picture, also where a fallback font is missing", async ({ page }) => {
+  await page.addInitScript(() => { document.fonts.load = () => Promise.reject(new DOMException("no Arial", "NetworkError")); });
   await page.goto("/about");
   await save(page, [SINGER, FERRY]);
   await page.goto("/favorites");
