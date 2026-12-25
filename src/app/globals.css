@@ -61,7 +61,7 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 /* Covers */
 .cover { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 4px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .sleeve { display: grid; align-content: end; padding: 9%; overflow: hidden; container-type: inline-size; background: var(--two); color: var(--two-ink); }
-.sleeve span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: clamp(8px, 13cqi, 56px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.sleeve span { padding-bottom: .16em; /* room for g and y */ display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: clamp(8px, 13cqi, 56px); font-weight: 800; line-height: 1.05; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 26px 18px; margin-top: 20px; }
 .covers a { text-decoration: none; }
 .covers a:hover b { text-decoration: underline; }
@@ -80,7 +80,7 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 .hero:not(:has(.big)) { grid-template-columns: minmax(0, 1fr); }
 .say { display: grid; gap: 20px; justify-items: start; }
 .say .bio + .bio { margin-top: 0; }
-.big { display: block; }
+.big { display: block; text-decoration: none; }
 .plain { display: grid; gap: 20px; justify-items: start; align-content: start; padding-block: 40px 80px; }
 .choices { display: grid; gap: 10px; }
 
@@ -109,7 +109,8 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 .names a { text-decoration: none; }
 .names a:hover { text-decoration: underline; }
 .credits { max-width: 80ch; font-size: 18px; line-height: 1.75; hyphens: auto; font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0; }
-.credits b { font-weight: 800; }
+.credits b, .credits a { font-weight: 800; }
+.covers .did { margin-top: 4px; }
 
 /* Tracks: the thin line under the title is the length */
 .tracks { margin-top: 14px; }

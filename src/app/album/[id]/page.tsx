@@ -6,6 +6,7 @@ import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
 import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
+import PersonLink from "@/components/PersonLink";
 import OldLink from "@/components/OldLink";
 import { LatePaint } from "@/components/Paint";
 import PlayButton, { PlayNote } from "@/components/PlayButton";
@@ -13,12 +14,14 @@ import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
 import type { Palettes } from "@/lib/colours";
 import { creditLines } from "@/lib/credits";
+import { joined } from "@/lib/roles";
 import { longDate } from "@/lib/format";
 import { isMbid, isSpotifyId } from "@/lib/ids";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours } from "@/server/colours";
 import { knownAlbum } from "@/server/known";
 import { getPlayable } from "@/server/spotify";
+import { linkable, linkableNow } from "@/server/people";
 import { getAlbum, getCredits, getMembers, type Album, type Credits } from "@/server/music";
 
 export const maxDuration = 60;
@@ -125,8 +128,6 @@ async function AlbumView({ id, until, later }: { id: string; until: number; late
   );
 }
 
-const joined = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0] ?? "");
-
 /** The credits as one running text, like in a booklet. */
 async function CreditText({ id, until, main, titles }: { id: string; until: number; main: string[]; titles: string[] }) {
   let credits: Credits | null;
@@ -140,6 +141,8 @@ async function CreditText({ id, until, main, titles }: { id: string; until: numb
   if (!credits?.people.length) {
     return <p>MusicBrainz has no credits for this album yet. <a href={`https://musicbrainz.org/release-group/${id}`}>Anyone can add them.</a></p>;
   }
+  const ids = credits.people.map((p) => p.id);
+  const links = await inTime(linkable(id, ids), Math.min(until, Date.now() + 2500)).catch(() => linkableNow(id, ids));
   // They only change the order, so nobody waits long for them
   const band = (await within(members, 700)) ?? [];
   const lines = creditLines(credits, titles, new Set([...main, ...band.flat()]));
@@ -150,7 +153,7 @@ async function CreditText({ id, until, main, titles }: { id: string; until: numb
         {lines.map((p) => {
           // Track numbers only help if someone is on a few tracks
           const numbers = numbered(p) ? ` (${p.tracks.join(", ")})` : "";
-          return <span key={p.id}><b>{p.name}</b> {joined(p.roles)}{numbers}. </span>;
+          return <span key={p.id}>{links.has(p.id) ? <PersonLink id={p.id} name={p.name} from={id} /> : <b>{p.name}</b>} {joined(p.roles)}{numbers}. </span>;
         })}
       </p>
       <p className="note">{lines.some(numbered) && "Numbers are tracks. "}{credits.label && `Released on ${credits.label}. `}From MusicBrainz.</p>
