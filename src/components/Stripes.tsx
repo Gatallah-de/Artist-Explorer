@@ -89,14 +89,16 @@ export default function Stripes({ items, on, onPick, colours, label }: Props) {
     }
   }, [on]);
 
-  // Keep the open record in sight on narrow screens, without moving the page
+  // Keep the open record in sight on narrow screens, without moving the page. A new page starts with it in place.
+  const settled = useRef(false);
   useEffect(() => {
     const row = list.current;
     const open = row?.querySelector<HTMLElement>("[data-on]");
     if (row && open && row.scrollWidth > row.clientWidth) {
       const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      row.scrollTo({ left: open.offsetLeft - (row.clientWidth - open.clientWidth) / 2, behavior: still ? "auto" : "smooth" });
+      row.scrollTo({ left: open.offsetLeft - (row.clientWidth - open.clientWidth) / 2, behavior: still || !settled.current ? "auto" : "smooth" });
     }
+    settled.current = true;
   }, [on]);
 
   return (
