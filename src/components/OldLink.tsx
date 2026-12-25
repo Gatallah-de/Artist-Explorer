@@ -27,11 +27,12 @@ export default async function OldLink(props: Props) {
 async function LookUp({ kind, id, title, until }: Props & { until: number }) {
   let found: string | null = null;
   try {
-    found = await inTime(fromSpotifyId(kind, id, title), until);
+    // Leaves some time for the page itself
+    found = await inTime(fromSpotifyId(kind, id, title), until - 1500);
   } catch {
     return <TryAgain>MusicBrainz is busy right now, so we couldn’t look up this old link.</TryAgain>;
   }
-  if (found) permanentRedirect(`/${kind}/${found}`);
+  if (found) permanentRedirect(`/${kind}/${found}?by=${until}`);
   const hits = title ? await inTime(search(kind, title), until).then((r) => r.hits, () => []) : [];
   return (
     <>

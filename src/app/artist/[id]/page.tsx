@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import AlbumGrid from "@/components/AlbumGrid";
 import ArtistRecords from "@/components/ArtistRecords";
+import CleanAddress from "@/components/CleanAddress";
 import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
 import Loading, { Lines } from "@/components/Loading";
@@ -12,14 +13,14 @@ import { LatePaint } from "@/components/Paint";
 import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
 import { isMbid, isSpotifyId } from "@/lib/ids";
-import { inTime, PATIENCE, within } from "@/server/cache";
+import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours } from "@/server/colours";
 import { knownArtist } from "@/server/known";
 import { getArtist, getBio, getSimilar, getTopTracks, type Artist, type Release } from "@/server/music";
 
 export const maxDuration = 60;
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string | string[] }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string | string[]; by?: string | string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -40,7 +41,7 @@ export default async function ArtistPage({ params, searchParams }: Props) {
   const { id } = await params;
   if (isSpotifyId(id)) return <OldLink kind="artist" id={id} title={String((await searchParams).t ?? "").slice(0, 200)} />;
   if (!isMbid(id)) notFound();
-  const until = Date.now() + PATIENCE;
+  const until = deadline((await searchParams).by);
   // These don’t need the artist data, so they start right away
   getTopTracks(id).catch(() => undefined);
   getSimilar(id).catch(() => undefined);
@@ -48,9 +49,12 @@ export default async function ArtistPage({ params, searchParams }: Props) {
   if ((await within(getArtist(id), 200)) === null) notFound();
   const known = knownArtist(id);
   return (
-    <Suspense fallback={<Loading id={id} known={known} colours={knownColours([known?.cover])} later={coloursOf([known?.cover], until)} what="albums and songs" />}>
-      <ArtistView id={id} until={until} />
-    </Suspense>
+    <>
+      <CleanAddress />
+      <Suspense fallback={<Loading id={id} known={known} colours={knownColours([known?.cover])} later={coloursOf([known?.cover], until)} what="albums and songs" />}>
+        <ArtistView id={id} until={until} />
+      </Suspense>
+    </>
   );
 }
 
@@ -65,7 +69,7 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
     const known = knownArtist(id);
     return (
       <div className="wrap hero">
-        <LatePaint id={known?.cover ?? ""} colours={knownColours([known?.cover])} later={coloursOf([known?.cover])} />
+        <LatePaint id={known?.cover ?? ""} colours={knownColours([known?.cover])} later={coloursOf([known?.cover], until)} />
         <div className="say">
           <h1 className="name">{known?.title ?? "This artist didn’t load"}</h1>
           <TryAgain>{known ? "The rest didn’t load. " : ""}The music database is busy right now.</TryAgain>
@@ -92,7 +96,7 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
 
   return (
     <>
-      <ArtistRecords items={items} first={cover} colours={knownColours(ids)} later={coloursOf(ids, until + 4000)} years={span}>
+      <ArtistRecords items={items} first={cover} colours={knownColours(ids)} later={coloursOf(ids, until)} years={span}>
         <h1 className="name">{name}</h1>
         <p>{sentence(facts)}{sentence(genres.join(", "))}</p>
         <Suspense fallback={<Lines count={3}>Loading the text from Wikipedia</Lines>}>

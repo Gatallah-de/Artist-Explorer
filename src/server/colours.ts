@@ -8,7 +8,7 @@ import { cached, inTime, MONTH } from "./cache";
 const builtIn = stored as unknown as Record<string, Palette>;
 
 const fromCover = cached("colours", MONTH, async (id: string): Promise<Palette | null> => {
-  const res = await fetch(`https://coverartarchive.org/release-group/${id}/front-250`, {
+  const res = await fetch(`${process.env.COVERS_URL ?? "https://coverartarchive.org"}/release-group/${id}/front-250`, {
     headers: { "User-Agent": USER_AGENT }, cache: "no-store", signal: AbortSignal.timeout(9000),
   });
   if (res.status === 404) return null;
