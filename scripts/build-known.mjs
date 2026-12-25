@@ -53,6 +53,9 @@ const spotifyIds = (relations, kind) =>
   (relations ?? []).map((r) => r.url?.resource?.match(LINK)).filter((m) => m?.[1] === kind).map((m) => m[2]);
 
 const seeds = JSON.parse(fs.readFileSync("src/data/seeds.json", "utf8"));
+// Only albums and EPs are added: no singles, and so no guest tracks. "Surprise me" picks from this list
+const NEVER = /heil hitler/i;
+const wanted = (group) => (group?.["primary-type"] === "Album" || group?.["primary-type"] === "EP") && !NEVER.test(group.title);
 const before = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : { artists: {}, albums: {} };
 const artists = {}; // artist MBID: [name, [Spotify IDs]]
 const albums = {}; // release group MBID: [title, artist, artist MBID, [Spotify IDs]]
@@ -69,7 +72,7 @@ for (const a of [...seeds.map((s) => ({ artist_mbid: s.id, artist_name: s.name }
 save();
 console.log("artists", Object.keys(artists).length);
 
-// Every album of the artists on the home page
+// Every album and EP of the artists on the home page
 for (const s of seeds) {
   for (let offset = 0; ; offset += 100) {
     const page = await mb(`release?artist=${s.id}&inc=url-rels+release-groups+artist-credits&limit=100&offset=${offset}`);
@@ -77,7 +80,7 @@ for (const s of seeds) {
       const group = r["release-group"];
       const credit = r["artist-credit"]?.[0]?.artist;
       const ids = spotifyIds(r.relations, "album");
-      if (!group || !credit || !ids.length) continue;
+      if (!wanted(group) || !credit || !ids.length) continue;
       const row = (albums[group.id] ??= [group.title, credit.name, credit.id, []]);
       row[3] = [...new Set([...row[3], ...ids])];
     }
@@ -88,7 +91,8 @@ save();
 
 for (const g of topAlbums) {
   if (!g.release_group_mbid) continue;
-  const page = await mb(`release?release-group=${g.release_group_mbid}&inc=url-rels&limit=100`);
+  const page = await mb(`release?release-group=${g.release_group_mbid}&inc=url-rels+release-groups&limit=100`);
+  if (!wanted(page?.releases?.[0]?.["release-group"])) continue;
   const ids = (page?.releases ?? []).flatMap((r) => spotifyIds(r.relations, "album"));
   const row = (albums[g.release_group_mbid] ??= [g.release_group_name, g.artist_name, g.artist_mbids?.[0] ?? "", []]);
   row[3] = [...new Set([...row[3], ...ids])];
@@ -98,6 +102,7 @@ save();
 // Keep IDs from earlier runs, such as the ones matched by title for old album links
 for (const [id, row] of Object.entries(before.artists)) artists[id] = [artists[id]?.[0] ?? row[0], [...new Set([...(artists[id]?.[1] ?? []), ...row[1]])]];
 for (const [id, row] of Object.entries(before.albums)) {
+  if (NEVER.test(row[0])) continue;
   const now = albums[id] ?? row;
   albums[id] = [now[0], now[1], now[2], [...new Set([...now[3], ...row[3]])]];
 }
