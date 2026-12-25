@@ -38,6 +38,9 @@ export default async function ArtistPage({ params, searchParams }: Props) {
   if (isSpotifyId(id)) return <OldLink kind="artist" id={id} title={String((await searchParams).t ?? "").slice(0, 200)} />;
   if (!isMbid(id)) notFound();
   const until = Date.now() + PATIENCE;
+  // These don’t need the artist data, so they start right away
+  getTopTracks(id).catch(() => undefined);
+  getSimilar(id).catch(() => undefined);
   // A short head start: if the data is quick, the page arrives complete and with the right status code.
   if ((await within(getArtist(id), 200)) === null) notFound();
   return (
@@ -84,11 +87,11 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
         <article className="card min-w-0 p-5 sm:p-6" aria-labelledby="about-h">
           <h2 id="about-h" className="mb-3 text-xl font-semibold">About</h2>
           <Suspense fallback={<p role="status" className="text-sm text-muted">Loading the text from Wikipedia</p>}>
-            <About name={name} wikidata={artist.wikidata} />
+            <About name={name} wikidata={artist.wikidata} until={until} />
           </Suspense>
-          <Suspense><Similar id={id} /></Suspense>
+          <Suspense><Similar id={id} until={until} /></Suspense>
         </article>
-        <Suspense fallback={<Rows label="Loading the most played songs" />}><TopTracks id={id} /></Suspense>
+        <Suspense fallback={<Rows label="Loading the most played songs" />}><TopTracks id={id} until={until} /></Suspense>
       </section>
 
       <section aria-labelledby="albums-h" className="space-y-4">
@@ -113,10 +116,10 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
   );
 }
 
-async function About({ name, wikidata }: { name: string; wikidata?: string | undefined }) {
+async function About({ name, wikidata, until }: { name: string; wikidata?: string | undefined; until: number }) {
   let bio;
   try {
-    bio = wikidata ? await inTime(getBio(wikidata)) : null;
+    bio = wikidata ? await inTime(getBio(wikidata), until) : null;
   } catch {
     return <TryAgain>The text from Wikipedia didn’t load.</TryAgain>;
   }
@@ -131,8 +134,8 @@ async function About({ name, wikidata }: { name: string; wikidata?: string | und
   );
 }
 
-async function Similar({ id }: { id: string }) {
-  const artists = await inTime(getSimilar(id)).catch(() => []);
+async function Similar({ id, until }: { id: string; until: number }) {
+  const artists = await inTime(getSimilar(id), until).catch(() => []);
   if (!artists.length) return null;
   return (
     <>
@@ -144,8 +147,8 @@ async function Similar({ id }: { id: string }) {
   );
 }
 
-async function TopTracks({ id }: { id: string }) {
-  const tracks = await inTime(getTopTracks(id)).catch(() => null);
+async function TopTracks({ id, until }: { id: string; until: number }) {
+  const tracks = await inTime(getTopTracks(id), until).catch(() => null);
   return (
     <article className="card min-w-0 p-5 sm:p-6" aria-labelledby="tracks-h">
       <h2 id="tracks-h" className="mb-2 text-xl font-semibold">Most played songs</h2>

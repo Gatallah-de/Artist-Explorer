@@ -199,10 +199,14 @@ export type Bio = { text: string; url: string };
 /** The Wikipedia page comes from the artist's Wikidata entry, never from the name. */
 export const getBio = cached("bio", MONTH, async (wikidata: string): Promise<Bio | null> => {
   const get = async (url: string) => {
-    const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, cache: "no-store", signal: AbortSignal.timeout(6000) });
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`Wikipedia: HTTP ${res.status}`);
-    return res.json();
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, cache: "no-store", signal: AbortSignal.timeout(6000) });
+      if (res.status === 404) return null;
+      if (res.ok) return res.json();
+      const wait = Number(res.headers.get("retry-after")) || 1;
+      if (attempt === 2 || wait > 5 || (res.status !== 429 && res.status < 500)) throw new Error(`${new URL(url).host}: HTTP ${res.status}, retry after ${wait} s`);
+      await new Promise((r) => setTimeout(r, wait * 1000));
+    }
   };
   const data = await get(`https://www.wikidata.org/w/api.php?action=wbgetentities&ids=${wikidata}&props=sitelinks&sitefilter=enwiki&format=json`);
   const title = data?.entities?.[wikidata]?.sitelinks?.enwiki?.title;

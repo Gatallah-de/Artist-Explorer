@@ -43,7 +43,7 @@ export const PATIENCE = 8000;
  * so its result is usually in the cache when someone tries again.
  */
 export async function inTime<T>(promise: Promise<T>, until = Date.now() + PATIENCE): Promise<T> {
-  after(() => promise.then(() => undefined, () => undefined));
+  after(() => promise.then(() => undefined, (e) => console.error("Not loaded:", e instanceof Error ? e.message : e)));
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, reject) => {
     timer = setTimeout(() => reject(new Error("took too long")), Math.max(0, until - Date.now()));
@@ -53,7 +53,6 @@ export async function inTime<T>(promise: Promise<T>, until = Date.now() + PATIEN
 
 /** Resolves to undefined if the promise needs longer than `ms`. Errors are left to later awaits. */
 export async function within<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
-  promise.catch(() => undefined);
   return Promise.race([
     promise.catch(() => undefined),
     new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), ms)),
