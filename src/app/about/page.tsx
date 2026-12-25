@@ -1,28 +1,41 @@
 import type { Metadata } from "next";
+import Cover from "@/components/Cover";
+import MusicLink from "@/components/MusicLink";
+import Paint from "@/components/Paint";
+import { knownColours } from "@/server/colours";
 
 export const metadata: Metadata = { title: "About", description: "Where the data on Artist Explorer comes from.", alternates: { canonical: "/about" } };
 
-const A = ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href} className="underline underline-offset-4">{children}</a>;
+const RECORD = { id: "12fab6b9-4eaf-33b0-963e-cae03ac332fe", title: "Heaven or Las Vegas", sub: "Cocteau Twins, 1990" };
 
 export default function AboutPage() {
   return (
-    <div className="max-w-2xl space-y-8 leading-relaxed">
-      <h1 className="text-2xl font-semibold">About</h1>
-      <p>Artist Explorer shows an artist’s albums and who played, sang and recorded them.</p>
-      <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Where the data comes from</h2>
-        <p>
-          Albums and credits are from <A href="https://musicbrainz.org">MusicBrainz</A>, which anyone can edit. Play counts and similar artists are
-          from <A href="https://listenbrainz.org">ListenBrainz</A>, covers from the <A href="https://coverartarchive.org">Cover Art Archive</A> and
-          texts from <A href="https://www.wikipedia.org">Wikipedia</A>. Covers belong to their owners.
-        </p>
-        <p>If a credit is wrong or missing, fix it on MusicBrainz. It shows up here within about a month.</p>
+    <>
+      <Paint palette={knownColours([RECORD.id])[RECORD.id]} />
+      <div className="wrap hero">
+        <div className="say">
+          <h1 className="name">About</h1>
+          <p className="bio">Artist Explorer shows who played, sang and recorded an album, and what else an artist has made.</p>
+          <p className="bio">Every page takes its colours from the album cover. This one uses <MusicLink kind="album" {...RECORD} cover={RECORD.id}>{RECORD.title}</MusicLink> by Cocteau Twins.</p>
+        </div>
+        <span className="big wide-only"><Cover id={RECORD.id} title={RECORD.title} sizes="45vw" decorative /></span>
+      </div>
+      <section className="two" aria-labelledby="data-h">
+        <div className="wrap">
+          <h2 id="data-h">Where the data comes from</h2>
+          <p className="bio">
+            Albums and credits are from <a href="https://musicbrainz.org">MusicBrainz</a>, which anyone can edit. Play counts and similar artists are
+            from <a href="https://listenbrainz.org">ListenBrainz</a>, covers from the <a href="https://coverartarchive.org">Cover Art Archive</a> and
+            texts from <a href="https://www.wikipedia.org">Wikipedia</a>. Covers belong to their owners.
+          </p>
+          <p className="bio">If a credit is wrong or missing, fix it on MusicBrainz. It shows up here within about a month.</p>
+        </div>
       </section>
-      <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Privacy</h2>
-        <p>There is no login, no tracking and there are no cookies. Your favorites stay in this browser.</p>
+      <section className="wrap part" aria-labelledby="privacy-h">
+        <h2 id="privacy-h">Privacy</h2>
+        <p className="bio">There is no login, no tracking and there are no cookies. Your favourites stay in this browser.</p>
+        <p className="bio">Built by George. The code is on <a href="https://github.com/Gatallah-de/Artist-Explorer">GitHub</a>.</p>
       </section>
-      <p>Built by George Atallah. The code is on <A href="https://github.com/Gatallah-de/Artist-Explorer">GitHub</A>.</p>
-    </div>
+    </>
   );
 }

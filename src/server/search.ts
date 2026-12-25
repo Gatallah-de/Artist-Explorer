@@ -44,13 +44,19 @@ function score(kind: Kind, query: string, c: Candidate, people: number) {
   const title = bare(c.title);
   const words = q.split(" ");
   const own = new Set(title.split(" "));
-  const all = new Set([...own, ...plain(c.by ?? c.sub ?? "").split(" ")]);
+  const all = new Set([...own, ...plain(c.by ?? "").split(" ")]);
   let points = Math.log10(people + 1);
   if (title === q || NICKNAMES[c.id] === q) points += 2;
   // "pink moon nick drake": the whole title, and the rest is the artist
   else if (kind === "album" && [...own].every((w) => words.includes(w)) && words.every((w) => all.has(w))) points += 2;
   else if (title.startsWith(q)) points += 0.5;
   else if (!words.every((w) => all.has(w))) points -= 2;
+  if (kind === "album") {
+    // An artist has about 20 times as many listeners as one of their well-known albums
+    points += Math.log10(20);
+    // "Weezer" means the band, not one of the albums called "Weezer"
+    if (title === q && bare(c.by ?? "") === q) points -= 1;
+  }
   const says = VARIANT_WORDS.exec(plain(c.title))?.[0];
   if ((c.variant || says) && !(says && words.includes(says))) points -= 1;
   return points;
@@ -67,31 +73,39 @@ const index: Record<Kind, Row[]> = {
     row({ id, title, by, people, cover: id, sub: year ? `${by}, ${year}` : by })),
 };
 
+const builtIn = new Map([...index.artist, ...index.album].map(({ c }) => [c.id, c.people ?? 0]));
+
 /** Famous artists and albums in which every word of the query starts a word. */
 function inIndex(kind: Kind, query: string): Candidate[] {
   const words = plain(query).split(" ").filter(Boolean);
   return words.length ? index[kind].filter((r) => words.every((w) => r.key.includes(` ${w}`))).map((r) => r.c) : [];
 }
 
-function best(kind: Kind, q: string, list: Candidate[], people: Record<string, number>): Hit[] {
-  return list
-    .map((c, i) => ({ c, points: score(kind, q, c, people[c.id] ?? c.people ?? 0) - i / 1e4 }))
+/** Results, best first. `top` says how good the best one is, to compare artists with albums. */
+export type Ranked = { hits: Hit[]; top: number; /** Without listener counts, so not worth keeping */ rough?: boolean };
+
+function best(kind: Kind, q: string, list: Candidate[], people: Record<string, number>): Ranked {
+  const sorted = list
+    .map((c, i) => ({ c, points: score(kind, q, c, Math.max(people[c.id] ?? 0, builtIn.get(c.id) ?? 0)) - i / 1e4 }))
     .sort((a, b) => b.points - a.points)
-    .slice(0, 8)
-    .map(({ c: { id, title, sub, cover } }) => ({ id, title, ...(sub ? { sub } : {}), ...(cover ? { cover } : {}) }));
+    .slice(0, 8);
+  return {
+    top: sorted[0]?.points ?? -9,
+    hits: sorted.map(({ c: { id, title, sub, cover } }) => ({ id, title, ...(sub ? { sub } : {}), ...(cover ? { cover } : {}) })),
+  };
 }
 
 /** Instant suggestions from the built-in list. */
-export const suggest = (kind: Kind, q: string) => best(kind, q, inIndex(kind, q), {}).slice(0, 5);
+export const suggest = (kind: Kind, q: string) => best(kind, q, inIndex(kind, q), {});
 
-export async function search(kind: Kind, input: string): Promise<Hit[]> {
+export async function search(kind: Kind, input: string): Promise<Ranked> {
   const q = input.trim().toLowerCase().slice(0, 100);
   const found = await (kind === "artist" ? artistCandidates : albumCandidates)(q);
   const ids = new Set(found.map((c) => c.id));
   // Hundreds of albums are called "Blue"; the famous one may not be among those MusicBrainz returns
   const list = [...found, ...inIndex(kind, q).filter((c) => !ids.has(c.id))];
-  if (!list.length) return [];
-  // Without ListenBrainz the match alone decides
-  const people = found.length ? await popularity(kind, [...ids].sort().join(",")).catch(() => ({}) as Record<string, number>) : {};
-  return best(kind, q, list, people);
+  if (!list.length) return { hits: [], top: -9 };
+  // Without ListenBrainz, the built-in counts and the match decide
+  const people = found.length ? await popularity(kind, [...ids].sort().join(",")).catch(() => null) : {};
+  return { ...best(kind, q, list, people ?? {}), rough: !people };
 }

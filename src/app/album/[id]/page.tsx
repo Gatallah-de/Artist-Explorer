@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
-import Hero from "@/components/Hero";
-import Loading, { Rows } from "@/components/Loading";
+import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
 import OldLink from "@/components/OldLink";
+import { LatePaint } from "@/components/Paint";
+import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
-import { clock, longDate } from "@/lib/format";
+import type { Palettes } from "@/lib/colours";
+import { creditLines } from "@/lib/credits";
+import { longDate } from "@/lib/format";
 import { isMbid, isSpotifyId } from "@/lib/ids";
 import { inTime, PATIENCE, within } from "@/server/cache";
+import { coloursOf, knownColours } from "@/server/colours";
 import { knownAlbum } from "@/server/known";
-import { getAlbum, getCredits, type Album } from "@/server/music";
+import { getAlbum, getCredits, getMembers, type Album, type Credits } from "@/server/music";
 
 export const maxDuration = 60;
 
@@ -40,99 +45,105 @@ export default async function AlbumPage({ params, searchParams }: Props) {
   if (!isMbid(id)) notFound();
   const until = Date.now() + PATIENCE;
   getCredits(id).catch(() => undefined); // the slowest part, so it starts first
+  const later = coloursOf([id], until);
   // A short head start: if the data is quick, the page arrives complete and with the right status code.
   if ((await within(getAlbum(id), 200)) === null) notFound();
   return (
-    <Suspense fallback={<Loading id={id} known={knownAlbum(id) ?? { title: "Loading", cover: id }} />}>
-      <AlbumView id={id} until={until} />
+    <Suspense fallback={<Loading id={id} known={knownAlbum(id) ?? { title: "Loading", cover: id }} colours={knownColours([id])} later={later} what="tracks and credits" />}>
+      <AlbumView id={id} until={until} later={later} />
     </Suspense>
   );
 }
 
-async function AlbumView({ id, until }: { id: string; until: number }) {
+async function AlbumView({ id, until, later }: { id: string; until: number; later: Promise<Palettes> }) {
   let album: Album | null;
   try {
     album = await inTime(getAlbum(id), until);
   } catch {
     const known = knownAlbum(id);
     return (
-      <div className="space-y-6">
-        {known && <Hero size="lg" align="start" title={known.title} subtitle={known.sub} cover={id} />}
-        <TryAgain>This album didn’t load. The music database is busy right now.</TryAgain>
+      <div className="wrap hero">
+        <LatePaint id={id} colours={knownColours([id])} later={later} />
+        <div className="say">
+          <h1 className="name">{known?.title ?? "This album didn’t load"}</h1>
+          {known && <p>{known.sub}</p>}
+          <TryAgain>{known ? "The rest didn’t load. " : ""}The music database is busy right now.</TryAgain>
+        </div>
+        <span className="big"><Cover id={id} title={known?.title ?? ""} sizes="(min-width:820px) 45vw, 90vw" decorative /></span>
       </div>
     );
   }
   if (!album) notFound();
-  const names = byline(album);
-  const term = encodeURIComponent(`${album.title} ${names}`);
+  const term = encodeURIComponent(`${album.title} ${byline(album)}`);
+  const total = album.tracks.reduce((sum, t) => sum + (t.ms ?? 0), 0);
+  const longest = Math.max(1, ...album.tracks.map((t) => t.ms ?? 0));
+  const facts = [longDate(album.date), `${album.tracks.length} ${album.tracks.length === 1 ? "track" : "tracks"}`, total && `${Math.round(total / 60_000)} minutes`].filter(Boolean).join(", ");
 
   return (
-    <div className="space-y-10 md:space-y-12">
-      <Hero
-        size="lg"
-        align="start"
-        title={album.title}
-        subtitle={[names, longDate(album.date)].filter(Boolean).join(", ")}
-        cover={id}
-        rightSlot={<FavButton kind="album" id={id} title={album.title} cover={id} />}
-      />
+    <>
+      <LatePaint id={id} colours={knownColours([id])} later={later} />
+      <div className="wrap hero">
+        <div className="say">
+          <h1 className="name">{album.title}</h1>
+          <p className="by">
+            {album.artists.map((a) => <span key={a.id}><MusicLink kind="artist" id={a.id} title={a.name}>{a.name}</MusicLink>{a.join}</span>)}
+          </p>
+          <p>{facts}</p>
+          <FavButton kind="album" id={id} title={album.title} cover={id} />
+        </div>
+        <span className="big"><Cover id={id} title={album.title} sizes="(min-width:1240px) 560px, (min-width:820px) 45vw, 90vw" eager /></span>
+      </div>
 
-      <nav className="flex flex-wrap gap-4 text-sm" aria-label="More about this album">
-        {album.artists.map((a) => (
-          <MusicLink key={a.id} kind="artist" id={a.id} title={a.name} className="underline">More by {a.name}</MusicLink>
-        ))}
-        <a href={`https://musicbrainz.org/release-group/${id}`} className="underline">MusicBrainz</a>
-        <a href={`https://www.discogs.com/search/?type=release&q=${term}`} className="underline">Discogs</a>
-        <a href={`https://rateyourmusic.com/search?searchtype=l&searchterm=${term}`} className="underline">Rate Your Music</a>
-      </nav>
-
-      <section aria-labelledby="tracks-h" className="card p-6">
-        <h2 id="tracks-h" className="mb-4 text-xl font-semibold">Tracks</h2>
-        <ol className="divide-y divide-white/5">
-          {album.tracks.map((t) => (
-            <li key={t.n} className="flex items-baseline gap-4 py-3.5">
-              <span className="w-6 shrink-0 text-right text-xs tabular-nums text-muted">{t.n}</span>
-              <span className="min-w-0 flex-1 font-medium">{t.title}</span>
-              <span className="shrink-0 text-xs tabular-nums text-muted">{clock(t.ms)}</span>
-            </li>
-          ))}
+      <section className="wrap part" aria-labelledby="tracks-h">
+        <h2 id="tracks-h">Tracks</h2>
+        <ol className="tracks wide">
+          {album.tracks.map((t) => <TrackRow key={t.n} n={t.n} title={t.title} ms={t.ms} longest={longest} />)}
         </ol>
       </section>
 
-      <Suspense fallback={<Rows label="Loading the credits from MusicBrainz, this can take a few seconds" />}>
-        <CreditList id={id} until={until} />
-      </Suspense>
-    </div>
+      <section className="two" aria-labelledby="credits-h">
+        <div className="wrap">
+          <h2 id="credits-h">Credits</h2>
+          <Suspense fallback={<Lines>Loading the credits from MusicBrainz, this can take a few seconds</Lines>}>
+            <CreditText id={id} until={until} main={album.artists.map((a) => a.id)} titles={album.tracks.map((t) => t.title)} />
+          </Suspense>
+        </div>
+      </section>
+
+      <p className="wrap part">
+        More about this album on <a href={`https://musicbrainz.org/release-group/${id}`}>MusicBrainz</a>, <a href={`https://www.discogs.com/search/?type=release&q=${term}`}>Discogs</a> and <a href={`https://rateyourmusic.com/search?searchtype=l&searchterm=${term}`}>Rate Your Music</a>
+      </p>
+    </>
   );
 }
 
-async function CreditList({ id, until }: { id: string; until: number }) {
-  let credits;
-  let failed = false;
+const joined = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0] ?? "");
+
+/** The credits as one running text, like in a booklet. */
+async function CreditText({ id, until, main, titles }: { id: string; until: number; main: string[]; titles: string[] }) {
+  let credits: Credits | null;
+  // Without the members, the order is a little less good
+  const members = Promise.all(main.map((a) => inTime(getMembers(a), until).catch(() => [])));
   try {
     credits = await inTime(getCredits(id), until);
   } catch {
-    failed = true;
+    return <TryAgain>MusicBrainz is busy right now, so the credits didn’t load.</TryAgain>;
   }
+  if (!credits?.people.length) {
+    return <p>MusicBrainz has no credits for this album yet. <a href={`https://musicbrainz.org/release-group/${id}`}>Anyone can add them.</a></p>;
+  }
+  const lines = creditLines(credits, titles, new Set([...main, ...(await members).flat()]));
+  const numbered = (p: (typeof lines)[number]) => p.tracks.length > 0 && p.tracks.length < Math.min(12, titles.length) && !main.includes(p.id);
   return (
-    <section aria-labelledby="credits-h" className="card p-6">
-      <h2 id="credits-h" className="mb-3 text-xl font-semibold">Credits</h2>
-      {failed ? (
-        <TryAgain>MusicBrainz is busy right now, so the credits didn’t load.</TryAgain>
-      ) : !credits?.people.length ? (
-        <p className="text-sm text-muted">
-          MusicBrainz has no credits for this album yet. <a href={`https://musicbrainz.org/release-group/${id}`} className="underline">Anyone can add them.</a>
-        </p>
-      ) : (
-        <ul className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
-          {credits.people.map((p) => (
-            <li key={p.id} className="text-sm">
-              <span className="font-medium">{p.name}</span>
-              <span className="text-muted">, {p.roles.map((r) => r.role).join(", ")}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+    <>
+      <p className="credits">
+        {lines.map((p) => {
+          // Track numbers only help if someone is on a few tracks
+          const numbers = numbered(p) ? ` (${p.tracks.join(", ")})` : "";
+          return <span key={p.id}><b>{p.name}</b> {joined(p.roles)}{numbers}. </span>;
+        })}
+      </p>
+      <p className="note">{lines.some(numbered) && "Numbers are tracks. "}{credits.label && `Released on ${credits.label}. `}From MusicBrainz.</p>
+    </>
   );
 }

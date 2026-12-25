@@ -3,13 +3,13 @@ import { isMbid, plain, type Kind } from "@/lib/ids";
 import { USER_AGENT } from "@/lib/site";
 import { cached, MONTH, WEEK } from "./cache";
 import { knownMbid } from "./known";
-import { listenbrainz, similarArtists } from "./listenbrainz";
+import { listenbrainz, listeners, similarArtists } from "./listenbrainz";
 import { musicbrainz } from "./musicbrainz";
 import { search } from "./search";
 
 /* ---------- Artist ---------- */
 
-export type Release = { id: string; title: string; year?: number; date?: string };
+export type Release = { id: string; title: string; year?: number; date?: string; plays?: number };
 export type Artist = {
   id: string;
   name: string;
@@ -72,9 +72,24 @@ async function artistFromMusicBrainz(id: string): Promise<Artist | null> {
   } as Artist);
 }
 
+async function withPlays(artist: Artist | null): Promise<Artist | null> {
+  const ids = artist && [...artist.albums, ...artist.eps].map((r) => r.id);
+  if (!ids?.length) return artist;
+  const plays = await listeners("album", ids, "plays").catch(() => null);
+  if (!plays) return artist; // the page then sorts by year
+  const add = (list: Release[]) => list.map((r) => ({ ...r, plays: plays[r.id] ?? 0 }));
+  return { ...artist!, albums: add(artist!.albums), eps: add(artist!.eps) };
+}
+
 /** ListenBrainz answers in a fraction of a second; MusicBrainz steps in if it can't. */
-export const getArtist = cached("artist", MONTH, async (id: string) =>
-  (await artistFromListenBrainz(id).catch(() => null)) ?? artistFromMusicBrainz(id));
+export const getArtist = cached("artist-2", MONTH, async (id: string) =>
+  withPlays((await artistFromListenBrainz(id).catch(() => null)) ?? (await artistFromMusicBrainz(id))));
+
+/** Members of a band, past and present. Empty for a person. */
+export const getMembers = cached("members", MONTH, async (id: string): Promise<string[]> =>
+  ((await musicbrainz(`artist/${id}?inc=artist-rels`))?.relations ?? [])
+    .filter((r: any) => r.type === "member of band" && r.direction === "backward" && r.artist)
+    .map((r: any) => r.artist.id));
 
 /* ---------- Album ---------- */
 
@@ -87,7 +102,8 @@ export type Album = {
   tracks: Track[];
 };
 export type Person = { id: string; name: string; roles: { role: string; tracks: number[] }[] };
-export type Credits = { people: Person[]; label?: string; release: string; spotify?: string };
+/** `titles` are the tracks of the edition that the track numbers belong to. */
+export type Credits = { people: Person[]; titles: string[]; label?: string; release: string; spotify?: string };
 
 async function albumFromListenBrainz(id: string): Promise<Album | null> {
   const g = (await listenbrainz(`metadata/release_group/?release_group_mbids=${id}&inc=${encodeURIComponent("artist tag release recording")}`))[id];
@@ -103,17 +119,20 @@ async function albumFromListenBrainz(id: string): Promise<Album | null> {
 
 const flatTracks = (r: any): any[] => (r?.media ?? []).flatMap((m: any) => m.tracks ?? []);
 
-const editions = cached("editions", MONTH, async (id: string): Promise<{ album: Album; credits: Credits } | null> => {
+const editions = cached("editions-2", MONTH, async (id: string): Promise<{ album: Album; credits: Credits } | null> => {
   const page = await musicbrainz(
     `release?release-group=${id}&status=official&limit=12&inc=media+recordings+labels+artist-credits+release-groups+artist-rels+recording-level-rels+work-rels+work-level-rels+url-rels`,
   );
   const all: any[] = page?.releases ?? [];
   if (!all.length) return null;
-  // The usual edition: the most common track count, then the earliest date.
+  // Best is the edition whose track list the page shows. Otherwise the usual one:
+  // the most common track count, then the earliest date.
+  const shown = (await albumFromListenBrainz(id).catch(() => null))?.tracks.map((t) => plain(t.title)).join("|");
+  const same = (r: any) => (shown && flatTracks(r).map((t) => plain(t.title)).join("|") === shown ? 1 : 0);
   const counts = new Map<number, number>();
   for (const r of all) counts.set(flatTracks(r).length, (counts.get(flatTracks(r).length) ?? 0) + 1);
   const main = [...all].sort((a, b) =>
-    counts.get(flatTracks(b).length)! - counts.get(flatTracks(a).length)! || (a.date || "9").localeCompare(b.date || "9"))[0];
+    same(b) - same(a) || counts.get(flatTracks(b).length)! - counts.get(flatTracks(a).length)! || (a.date || "9").localeCompare(b.date || "9"))[0];
   return { album: toAlbum(id, main), credits: toCredits(main, all) };
 });
 
@@ -130,6 +149,11 @@ const PLAIN_ROLE: Record<string, string> = {
   "treble recorder / alto recorder": "alto recorder", "lead vocals": "vocals", "other vocals": "vocals", vocal: "vocals",
   instrument: "instruments", mix: "mixing", recording: "recording", engineer: "engineer", producer: "producer", "design/illustration": "design",
 };
+// Legal entries and dedications
+const NOT_A_CREDIT = new Set([
+  "phonographic copyright", "copyright", "licensor", "licensee", "publishing", "published", "legal representation", "booking",
+  "distributed", "manufactured", "pressed", "tribute", "dedicated to", "dedication", "named after", "commissioned", "previous attribution", "rights society",
+]);
 const QUALIFIERS = new Set(["guest", "additional", "solo", "minor", "co", "executive", "associate", "assistant"]);
 
 function roleNames(rel: any): string[] {
@@ -146,7 +170,7 @@ function roleNames(rel: any): string[] {
 export function toCredits(main: any, all: any[]): Credits {
   const people = new Map<string, { name: string; roles: Map<string, Set<number>> }>();
   const add = (rel: any, n?: number) => {
-    if (!rel.artist) return;
+    if (!rel.artist || NOT_A_CREDIT.has(rel.type)) return;
     const p = people.get(rel.artist.id) ?? { name: rel.artist.name, roles: new Map() };
     people.set(rel.artist.id, p);
     for (const role of roleNames(rel)) {
@@ -167,7 +191,7 @@ export function toCredits(main: any, all: any[]): Credits {
   const label = main["label-info"]?.[0]?.label?.name;
   return {
     people: [...people].map(([id, p]) => ({ id, name: p.name, roles: [...p.roles].map(([role, t]) => ({ role, tracks: [...t].sort((a, b) => a - b) })) })),
-    release: main.id, ...(label ? { label } : {}), ...(spotify ? { spotify } : {}),
+    titles: flatTracks(main).map((t) => t.title), release: main.id, ...(label ? { label } : {}), ...(spotify ? { spotify } : {}),
   };
 }
 
@@ -231,6 +255,6 @@ export async function fromSpotifyId(kind: Kind, spotifyId: string, title = ""): 
   const id = knownMbid(kind, spotifyId) ?? (await lookUp(kind, spotifyId));
   if (id || kind !== "artist" || !title) return id;
   // Artist favourites carry a name. Use it only if exactly one artist has that name.
-  const same = (await search("artist", title)).filter((h) => plain(h.title) === plain(title));
+  const same = (await search("artist", title)).hits.filter((h) => plain(h.title) === plain(title));
   return same.length === 1 && isMbid(same[0]!.id) ? same[0]!.id : null;
 }

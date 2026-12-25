@@ -20,9 +20,9 @@ export const listenbrainz = (path: string) => get(`${BASE}/${path}`, true);
 const ALGORITHM = "session_based_days_7500_session_300_contribution_5_threshold_10_limit_100_filter_True_skip_30";
 export const similarArtists = (id: string) => get(`${LABS}/similar-artists/json?artist_mbids=${id}&algorithm=${ALGORITHM}`, false);
 
-/** Listener counts on ListenBrainz for artists or albums. */
-export async function listeners(kind: "artist" | "album", ids: string[]): Promise<Record<string, number>> {
+/** Listener or play counts on ListenBrainz for artists or albums. */
+export async function listeners(kind: "artist" | "album", ids: string[], count: "people" | "plays" = "people"): Promise<Record<string, number>> {
   const [path, key] = kind === "artist" ? ["artist", "artist_mbid"] : ["release-group", "release_group_mbid"];
   const rows: any[] = await get(`${BASE}/popularity/${path}`, true, { [`${key}s`]: ids });
-  return Object.fromEntries(rows.map((r) => [r[key!], r.total_user_count ?? 0]));
+  return Object.fromEntries(rows.map((r) => [r[key!], (count === "people" ? r.total_user_count : r.total_listen_count) ?? 0]));
 }

@@ -19,3 +19,6 @@ export const knownAlbum = (id: string) => albums[id] && { title: albums[id][0], 
 export const knownIds = () => ({ artists: Object.keys(artists), albums: Object.keys(albums) });
 
 export type Hit = { id: string; title: string; sub?: string; cover?: string };
+
+/** One record of each artist on the home page. */
+export const homeRecords = () => seeds.map(({ name, cover, title, year }) => ({ id: cover, title, sub: `${name}, ${year}` }));

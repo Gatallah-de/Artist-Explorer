@@ -5,18 +5,11 @@ import type { Kind } from "@/lib/ids";
 type Props = { kind: Kind; id: string; title: string; cover?: string | undefined };
 
 export default function FavButton({ kind, id, title, cover }: Props) {
-  const fav = useFavorites().some((f) => f.kind === kind && f.id === id);
+  const saved = useFavorites().some((f) => f.kind === kind && f.id === id);
   return (
-    <button
-      type="button"
-      onClick={() => toggleFavorite({ kind, id, title, ...(cover ? { cover } : {}) })}
-      className={`rounded-full p-3 transition-colors ${fav ? "bg-[rgba(124,58,237,.15)] text-[var(--accent)]" : "bg-[rgba(255,255,255,.04)] text-muted hover:text-[var(--accent)]"}`}
-      aria-label={fav ? `Remove ${title} from favorites` : `Add ${title} to favorites`}
-      aria-pressed={fav}
-    >
-      <svg aria-hidden className="h-5 w-5" viewBox="0 0 24 24" strokeWidth="2" stroke="currentColor" fill={fav ? "currentColor" : "none"}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.239-4.5-5-4.5-1.657 0-3.094.795-4 2.016C11.094 4.545 9.657 3.75 8 3.75c-2.761 0-5 2.015-5 4.5 0 5.25 9 12 9 12s9-6.75 9-12z" />
-      </svg>
+    <button type="button" className="button" onClick={() => toggleFavorite({ kind, id, title, ...(cover ? { cover } : {}) })}>
+      <svg aria-hidden viewBox="0 0 24 24" width="20" height="20" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round"><path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 9 2.2c0 6.2-9 11.7-9 11.7Z" /></svg>
+      {saved ? "In your favourites" : "Add to favourites"}
     </button>
   );
 }

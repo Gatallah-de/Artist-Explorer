@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 
 type Props = { id?: string | undefined; title: string; sizes: string; className?: string; eager?: boolean; decorative?: boolean };
 
-/** Album cover from our own /cover route. Shows the title if there is no picture. */
+/** Album cover from our own /cover route. Without a picture it becomes a plain sleeve with the title. */
 export default function Cover({ id, title, sizes, className = "", eager = false, decorative = false }: Props) {
   const [broken, setBroken] = useState<string>();
   const img = useRef<HTMLImageElement>(null);
@@ -13,16 +13,13 @@ export default function Cover({ id, title, sizes, className = "", eager = false,
   }, [id]);
 
   if (!id || broken === id) {
-    return (
-      <div className={`grid place-items-center overflow-hidden bg-white/5 p-2 text-center text-xs text-muted ${className}`} aria-hidden={decorative || undefined}>
-        <span className="line-clamp-3">{title}</span>
-      </div>
-    );
+    return <span className={`cover sleeve ${className}`} aria-hidden={decorative || undefined}><span>{title}</span></span>;
   }
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       ref={img}
+      className={`cover ${className}`}
       src={`/cover/${id}/320.webp`}
       srcSet={`/cover/${id}/160.webp 160w, /cover/${id}/320.webp 320w, /cover/${id}/640.webp 640w`}
       sizes={sizes}
@@ -33,7 +30,6 @@ export default function Cover({ id, title, sizes, className = "", eager = false,
       fetchPriority={eager ? "high" : "auto"}
       decoding="async"
       onError={() => setBroken(id)}
-      className={`object-cover ${className}`}
     />
   );
 }

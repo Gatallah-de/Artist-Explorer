@@ -15,9 +15,9 @@ export default async function OldLink(props: Props) {
   const found = await within(fromSpotifyId(props.kind, props.id, props.title), 300);
   if (found) permanentRedirect(`/${props.kind}/${found}`);
   return (
-    <div className="card space-y-4 p-6">
-      <h1 className="text-2xl font-semibold">{props.title || `Old ${props.kind} link`}</h1>
-      <Suspense fallback={<p role="status" className="text-sm text-muted">This link is from the old version of the site. Looking up the new address, this can take a few seconds.</p>}>
+    <div className="wrap plain">
+      <h1 className="name">{props.title || `Old ${props.kind} link`}</h1>
+      <Suspense fallback={<p role="status">This link is from the old version of the site. Looking up the new address, this can take a few seconds.</p>}>
         <LookUp {...props} until={until} />
       </Suspense>
     </div>
@@ -32,19 +32,19 @@ async function LookUp({ kind, id, title, until }: Props & { until: number }) {
     return <TryAgain>MusicBrainz is busy right now, so we couldn’t look up this old link.</TryAgain>;
   }
   if (found) permanentRedirect(`/${kind}/${found}`);
-  const hits = title ? await inTime(search(kind, title), until).catch(() => []) : [];
+  const hits = title ? await inTime(search(kind, title), until).then((r) => r.hits, () => []) : [];
   return (
     <>
-      <p className="text-sm text-muted">We couldn’t find the new address for this old link.{hits.length > 0 && " Is it one of these?"}</p>
-      <ul className="space-y-2">
+      <p>We couldn’t find the new address for this old link.{hits.length > 0 && " Is it one of these?"}</p>
+      <ul className="choices">
         {hits.map((h) => (
           <li key={h.id}>
-            <MusicLink kind={kind} id={h.id} title={h.title} sub={h.sub} cover={h.cover} replaces={id} className="underline">{h.title}</MusicLink>
-            {h.sub && <span className="text-sm text-muted">, {h.sub}</span>}
+            <MusicLink kind={kind} id={h.id} title={h.title} sub={h.sub} cover={h.cover} replaces={id}>{h.title}</MusicLink>
+            {h.sub && `, ${h.sub}`}
           </li>
         ))}
       </ul>
-      <p className="text-sm"><a href="/" className="underline">Search for something else</a></p>
+      <p>You can also use the search at the top.</p>
     </>
   );
 }
