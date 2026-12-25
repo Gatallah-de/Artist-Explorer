@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
+import ArtistRecords from "@/components/ArtistRecords";
 import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
-import Hero from "@/components/Hero";
-import Loading, { Rows } from "@/components/Loading";
+import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
 import OldLink from "@/components/OldLink";
+import { LatePaint } from "@/components/Paint";
+import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
-import { clock } from "@/lib/format";
 import { isMbid, isSpotifyId } from "@/lib/ids";
 import { inTime, PATIENCE, within } from "@/server/cache";
+import { coloursOf, knownColours } from "@/server/colours";
 import { knownArtist } from "@/server/known";
-import { getArtist, getBio, getSimilar, getTopTracks, type Artist } from "@/server/music";
+import { getArtist, getBio, getSimilar, getTopTracks, type Artist, type Release } from "@/server/music";
 
 export const maxDuration = 60;
 
@@ -43,12 +45,16 @@ export default async function ArtistPage({ params, searchParams }: Props) {
   getSimilar(id).catch(() => undefined);
   // A short head start: if the data is quick, the page arrives complete and with the right status code.
   if ((await within(getArtist(id), 200)) === null) notFound();
+  const known = knownArtist(id);
   return (
-    <Suspense fallback={<Loading id={id} known={knownArtist(id)} />}>
+    <Suspense fallback={<Loading id={id} known={known} colours={knownColours([known?.cover])} later={coloursOf([known?.cover], until)} what="albums and songs" />}>
       <ArtistView id={id} until={until} />
     </Suspense>
   );
 }
+
+/** "1998-03" as a fraction of years, to space the stripes. */
+const years = (r: Release) => Date.parse(r.date!.length === 4 ? `${r.date}-07-01` : r.date!) / 31_556_952_000;
 
 async function ArtistView({ id, until }: { id: string; until: number }) {
   let artist: Artist | null;
@@ -57,9 +63,13 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
   } catch {
     const known = knownArtist(id);
     return (
-      <div className="space-y-6">
-        {known && <Hero size="lg" align="start" title={known.title} cover={known.cover} />}
-        <TryAgain>This artist didn’t load. The music database is busy right now.</TryAgain>
+      <div className="wrap hero">
+        <LatePaint id={known?.cover ?? ""} colours={knownColours([known?.cover])} later={coloursOf([known?.cover])} />
+        <div className="say">
+          <h1 className="name">{known?.title ?? "This artist didn’t load"}</h1>
+          <TryAgain>{known ? "The rest didn’t load. " : ""}The music database is busy right now.</TryAgain>
+        </div>
+        {known?.cover && <span className="big"><Cover id={known.cover} title={known.title} sizes="(min-width:820px) 45vw, 90vw" decorative /></span>}
       </div>
     );
   }
@@ -70,49 +80,48 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
   const list = artist.albums.length ? artist.albums : artist.eps;
   const cover = knownArtist(id)?.cover ?? list.at(-1)?.id;
   const facts = [area, begin && `${group ? "formed" : "born"} ${begin}`, end && `${group ? "split up" : "died"} ${end}`].filter(Boolean).join(", ");
+  const sentence = (s: string) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}. ` : "");
+
+  const items = list.map((a, i) => {
+    const next = list[i + 1];
+    return { id: a.id, title: a.title, sub: `${name}, ${a.year}`, wide: next ? Math.max(0.25, Math.round((years(next) - years(a)) * 100) / 100) : 1 };
+  });
+  const ids = list.map((a) => a.id);
+  const span = list.length > 1 ? `${list[0]!.year} to ${list.at(-1)!.year}. The wider the stripe, the longer until the next one.` : "";
 
   return (
-    <div className="space-y-8 md:space-y-12 lg:space-y-16">
-      <Hero
-        size="lg"
-        align="start"
-        title={name}
-        subtitle={facts.charAt(0).toUpperCase() + facts.slice(1)}
-        chips={genres}
-        cover={cover}
-        rightSlot={<FavButton kind="artist" id={id} title={name} cover={cover} />}
-      />
-
-      <section className="grid items-stretch gap-6 lg:grid-cols-2 lg:gap-8">
-        <article className="card min-w-0 p-5 sm:p-6" aria-labelledby="about-h">
-          <h2 id="about-h" className="mb-3 text-xl font-semibold">About</h2>
-          <Suspense fallback={<p role="status" className="text-sm text-muted">Loading the text from Wikipedia</p>}>
-            <About name={name} wikidata={artist.wikidata} until={until} />
-          </Suspense>
-          <Suspense><Similar id={id} until={until} /></Suspense>
-        </article>
-        <Suspense fallback={<Rows label="Loading the most played songs" />}><TopTracks id={id} until={until} /></Suspense>
-      </section>
-
-      <section aria-labelledby="albums-h" className="space-y-4">
-        <h2 id="albums-h" className="text-2xl font-semibold">{artist.albums.length || !list.length ? "Albums" : "EPs"}</h2>
-        {list.length === 0 ? (
-          <p className="text-sm text-muted">MusicBrainz lists no albums for {name}.</p>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
-            {[...list].reverse().map((a) => (
-              <MusicLink key={a.id} kind="album" id={a.id} title={a.title} sub={[name, a.year].join(", ")} cover={a.id} className="overflow-hidden rounded-2xl border border-token bg-[#111321]">
-                <Cover id={a.id} title={a.title} sizes="(min-width:1024px) 220px, (min-width:640px) 33vw, 50vw" className="aspect-square w-full" />
-                <div className="min-h-[84px] p-3">
-                  <div className="line-clamp-2 font-medium" title={a.title}>{a.title}</div>
-                  <div className="mt-1 text-xs text-muted">{a.year}</div>
-                </div>
-              </MusicLink>
-            ))}
-          </div>
-        )}
-      </section>
-    </div>
+    <>
+      <ArtistRecords items={items} first={cover} colours={knownColours(ids)} later={coloursOf(ids, until + 4000)} years={span}>
+        <h1 className="name">{name}</h1>
+        <p>{sentence(facts)}{sentence(genres.join(", "))}</p>
+        <Suspense fallback={<Lines count={3}>Loading the text from Wikipedia</Lines>}>
+          <About name={name} wikidata={artist.wikidata} until={until} />
+        </Suspense>
+        <FavButton kind="artist" id={id} title={name} cover={cover} />
+      </ArtistRecords>
+      <Suspense><Similar id={id} until={until} /></Suspense>
+      <div className="wrap part split">
+        <section aria-labelledby="albums-h">
+          <h2 id="albums-h">{artist.albums.length || !list.length ? "Albums" : "EPs"}</h2>
+          {list.length === 0 ? (
+            <p>MusicBrainz lists no albums for {name}.</p>
+          ) : (
+            <ul className="covers">
+              {[...list].reverse().map((a) => (
+                <li key={a.id}>
+                  <MusicLink kind="album" id={a.id} title={a.title} sub={`${name}, ${a.year}`} cover={a.id}>
+                    <Cover id={a.id} title={a.title} sizes="(min-width:820px) 190px, 45vw" decorative />
+                    <b>{a.title}</b>
+                    <small>{a.year}</small>
+                  </MusicLink>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <Suspense fallback={<section><h2>Most played songs</h2><Lines>Loading the songs</Lines></section>}><TopTracks id={id} until={until} /></Suspense>
+      </div>
+    </>
   );
 }
 
@@ -123,14 +132,11 @@ async function About({ name, wikidata, until }: { name: string; wikidata?: strin
   } catch {
     return <TryAgain>The text from Wikipedia didn’t load.</TryAgain>;
   }
-  if (!bio) return <p className="text-sm text-muted">There is no Wikipedia article about {name}.</p>;
+  if (!bio) return <p>There is no Wikipedia article about {name}.</p>;
   return (
-    <>
-      <p className="break-words text-[0.95rem] leading-relaxed text-muted">{bio.text}</p>
-      <p className="mt-3 text-sm text-muted">
-        From <a href={bio.url} className="underline underline-offset-4">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" className="underline underline-offset-4">CC BY-SA</a>
-      </p>
-    </>
+    <p className="bio">
+      {bio.text} <small>From <a href={bio.url}>Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a></small>
+    </p>
   );
 }
 
@@ -138,38 +144,30 @@ async function Similar({ id, until }: { id: string; until: number }) {
   const artists = await inTime(getSimilar(id), until).catch(() => []);
   if (!artists.length) return null;
   return (
-    <>
-      <h2 className="mb-3 mt-8 text-xl font-semibold">Similar artists</h2>
-      <ul className="flex flex-wrap gap-2">
-        {artists.map((a) => <li key={a.id}><MusicLink kind="artist" id={a.id} title={a.name} className="chip">{a.name}</MusicLink></li>)}
-      </ul>
-    </>
+    <section className="two" aria-labelledby="similar-h">
+      <div className="wrap">
+        <h2 id="similar-h">Similar artists</h2>
+        <ul className="names">{artists.map((a) => <li key={a.id}><MusicLink kind="artist" id={a.id} title={a.name}>{a.name}</MusicLink></li>)}</ul>
+      </div>
+    </section>
   );
 }
 
 async function TopTracks({ id, until }: { id: string; until: number }) {
   const tracks = await inTime(getTopTracks(id), until).catch(() => null);
+  const longest = Math.max(1, ...(tracks ?? []).map((t) => t.ms ?? 0));
   return (
-    <article className="card min-w-0 p-5 sm:p-6" aria-labelledby="tracks-h">
-      <h2 id="tracks-h" className="mb-2 text-xl font-semibold">Most played songs</h2>
+    <section aria-labelledby="tracks-h">
+      <h2 id="tracks-h">Most played songs</h2>
       {!tracks ? (
         <TryAgain>The songs didn’t load.</TryAgain>
       ) : tracks.length === 0 ? (
-        <p className="text-sm text-muted">No plays on ListenBrainz yet.</p>
+        <p>No plays on ListenBrainz yet.</p>
       ) : (
-        <ol className="divide-y divide-white/5">
-          {tracks.map((t, i) => (
-            <li key={t.id} className="flex items-center gap-3 py-3">
-              <span className="w-6 shrink-0 text-right text-xs tabular-nums text-muted">{i + 1}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium" title={t.title}>{t.title}</span>
-                {t.album && <span className="block truncate text-xs text-muted">{t.album}</span>}
-              </span>
-              <span className="shrink-0 text-xs tabular-nums text-muted">{clock(t.ms)}</span>
-            </li>
-          ))}
+        <ol className="tracks">
+          {tracks.map((t, i) => <TrackRow key={t.id} n={i + 1} title={t.title} sub={t.album} ms={t.ms} longest={longest} />)}
         </ol>
       )}
-    </article>
+    </section>
   );
 }

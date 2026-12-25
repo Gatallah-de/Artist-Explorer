@@ -1,23 +1,35 @@
 "use client";
-import Hero from "./Hero";
+import type { Palettes } from "@/lib/colours";
+import Cover from "./Cover";
 import { recall, type Glimpse } from "./MusicLink";
+import Paint, { WithColours } from "./Paint";
 
-/** Shown while a page loads: what we already know, and empty rows for the rest. */
-export default function Loading({ id, known }: { id: string; known?: Glimpse | undefined }) {
-  const now = recall(id) ?? known;
+type Props = { id: string; known?: Glimpse | undefined; colours: Palettes; later: Promise<Palettes>; what: string };
+
+/** Shown while a page loads: name, cover and colours if we have them, and empty lines for the rest. */
+export default function Loading({ id, known, colours, later, what }: Props) {
+  const now = { ...known, ...recall(id) };
+  const cover = now.cover ?? known?.cover;
   return (
-    <div className="space-y-8 md:space-y-12" aria-busy="true">
-      <Hero size="lg" align="start" title={now?.title ?? "Loading"} subtitle={now?.sub ?? ""} cover={now?.cover} />
-      <Rows label="Loading the rest" />
+    <div aria-busy="true">
+      <WithColours now={colours} later={later}>{(all) => <Paint palette={all[cover ?? ""]} />}</WithColours>
+      <div className="wrap hero">
+        <div className="say">
+          <h1 className="name">{now.title ?? "Loading"}</h1>
+          {now.sub && <p>{now.sub}</p>}
+          <Lines>{`Loading ${what}`}</Lines>
+        </div>
+        {cover && <span className="big"><Cover id={cover} title={now.title ?? ""} sizes="(min-width:1240px) 560px, (min-width:820px) 45vw, 90vw" eager decorative /></span>}
+      </div>
     </div>
   );
 }
 
-export function Rows({ label, count = 5 }: { label: string; count?: number }) {
+export function Lines({ children, count = 4 }: { children: string; count?: number }) {
   return (
-    <div className="card p-6" role="status">
-      <p className="text-sm text-muted">{label}</p>
-      {Array.from({ length: count }, (_, i) => <div key={i} aria-hidden className="mt-4 h-4 rounded bg-white/5" style={{ width: `${85 - ((i * 17) % 40)}%` }} />)}
+    <div className="lines" role="status">
+      <p>{children}</p>
+      {Array.from({ length: count }, (_, i) => <i key={i} aria-hidden style={{ width: `${92 - ((i * 23) % 50)}%` }} />)}
     </div>
   );
 }

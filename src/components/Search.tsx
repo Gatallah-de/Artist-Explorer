@@ -6,16 +6,17 @@ import Cover from "./Cover";
 import MusicLink, { remember } from "./MusicLink";
 
 type Hit = { id: string; title: string; sub?: string; cover?: string };
+type Result = { artists: Hit[]; albums: Hit[]; first: Kind };
+type Row = Hit & { kind: Kind };
 type State = "idle" | "loading" | "done" | "busy";
 
-const KINDS: [Kind, string][] = [["artist", "Artists"], ["album", "Albums"]];
+const EMPTY: Result = { artists: [], albums: [], first: "artist" };
 
-export default function Search() {
+export default function Search({ large = false }: { large?: boolean }) {
   const router = useRouter();
   const uid = useId();
   const [q, setQ] = useState("");
-  const [kind, setKind] = useState<Kind>("artist");
-  const [hits, setHits] = useState<Hit[]>([]);
+  const [result, setResult] = useState(EMPTY);
   const [state, setState] = useState<State>("idle");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -25,25 +26,27 @@ export default function Search() {
   useEffect(() => {
     setActive(-1);
     if (term.length < 2) {
-      setHits([]);
+      setResult(EMPTY);
       setState("idle");
       return;
     }
     const control = new AbortController();
-    const url = `/api/search?type=${kind}&q=${encodeURIComponent(term)}`;
+    const url = `/api/search?q=${encodeURIComponent(term)}`;
+    let complete = false;
     setState("loading");
     // Well-known names first, then everything MusicBrainz finds
     const quick = setTimeout(async () => {
       try {
-        const { items } = await (await fetch(`${url}&known=1`, { signal: control.signal })).json();
-        setHits((now) => (control.signal.aborted ? now : items));
+        const known: Result = await (await fetch(`${url}&known=1`, { signal: control.signal })).json();
+        if (!complete) setResult(known);
       } catch {}
     }, 80);
     const full = setTimeout(async () => {
       try {
         const res = await fetch(url, { signal: control.signal });
-        const { items } = await res.json();
-        setHits(items);
+        const all: Result = await res.json();
+        complete = true;
+        setResult(all);
         setState(res.ok ? "done" : "busy");
       } catch {
         if (!control.signal.aborted) setState("busy");
@@ -54,78 +57,76 @@ export default function Search() {
       clearTimeout(quick);
       clearTimeout(full);
     };
-  }, [term, kind, attempt]);
+  }, [term, attempt]);
 
-  const go = (hit: Hit) => {
-    remember(hit.id, hit);
+  const artists: Row[] = result.artists.map((h) => ({ ...h, kind: "artist" }));
+  const albums: Row[] = result.albums.map((h) => ({ ...h, kind: "album" }));
+  const groups = (result.first === "album" ? [["Albums", albums], ["Artists", artists]] : [["Artists", artists], ["Albums", albums]]) as [string, Row[]][];
+  const rows = groups.flatMap(([, list]) => list);
+
+  const go = (row: Row) => {
+    remember(row.id, row);
     setOpen(false);
-    router.push(`/${kind}/${hit.id}`);
+    router.push(`/${row.kind}/${row.id}`);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") return setOpen(false);
     if (e.key === "Enter") {
-      const hit = hits[Math.max(active, 0)];
+      const row = rows[Math.max(active, 0)];
       // While it is still searching, Enter only opens what was chosen or is an exact match
-      if (hit && (active >= 0 || state !== "loading" || plain(hit.title) === plain(term))) go(hit);
+      if (row && (active >= 0 || state !== "loading" || plain(row.title) === plain(term))) go(row);
       return;
     }
-    if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !hits.length) return;
+    if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !rows.length) return;
     e.preventDefault();
     setOpen(true);
-    setActive((i) => (e.key === "ArrowDown" ? (i + 1) % hits.length : (i <= 0 ? hits.length : i) - 1));
+    setActive((i) => (e.key === "ArrowDown" ? (i + 1) % rows.length : (i <= 0 ? rows.length : i) - 1));
   };
 
-  const what = kind === "artist" ? "artist" : "album";
   const message =
-    state === "loading" ? (hits.length ? "Looking for more" : "Searching")
+    state === "loading" ? (rows.length ? "Looking for more" : "Searching")
     : state === "busy" ? "The search is busy right now."
-    : state === "done" && !hits.length ? `No ${what} found for “${term}”.` : "";
+    : state === "done" && !rows.length ? `Nothing found for “${term}”. Check the spelling, or try only the artist.` : "";
 
   return (
-    <div className="relative text-left" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => { setQ(e.target.value); setOpen(true); }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={onKeyDown}
-          placeholder={`Name of an ${what}`}
-          aria-label={`Name of an ${what}`}
-          role="combobox"
-          aria-expanded={open && hits.length > 0}
-          aria-controls={`${uid}-list`}
-          aria-activedescendant={active >= 0 ? `${uid}-${active}` : undefined}
-          autoComplete="off"
-          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-token bg-transparent px-4 text-base"
-        />
-        <div role="group" aria-label="Search for" className="flex gap-2">
-          {KINDS.map(([k, label]) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setHits([]); setOpen(true); }} className={`min-h-[44px] flex-1 rounded-xl border px-4 text-sm ${kind === k ? "border-current" : "border-token text-muted"}`}>
-              {label}
-            </button>
+    <div className={`search ${large ? "large" : ""}`} role="search" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+      <input
+        type="search"
+        value={q}
+        onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+        onFocus={() => setOpen(true)}
+        onKeyDown={onKeyDown}
+        placeholder="Artist or album"
+        aria-label="Artist or album"
+        role="combobox"
+        aria-expanded={open && rows.length > 0}
+        aria-controls={`${uid}-list`}
+        aria-activedescendant={active >= 0 ? `${uid}-${active}` : undefined}
+        autoComplete="off"
+      />
+      <div className="hits" hidden={!open || term.length < 2}>
+        <div id={`${uid}-list`} role="listbox" aria-label="Results">
+          {groups.map(([name, list]) => list.length > 0 && (
+            <div key={name} role="group" aria-label={name}>
+              <p className="kind" aria-hidden>{name}</p>
+              {list.map((h) => {
+                const i = rows.indexOf(h);
+                return (
+                  <div key={h.id} id={`${uid}-${i}`} role="option" aria-selected={i === active}>
+                    <MusicLink kind={h.kind} id={h.id} title={h.title} sub={h.sub} cover={h.cover}>
+                      {h.kind === "album" && <Cover id={h.cover} title="" sizes="44px" decorative />}
+                      <span><b>{h.title}</b>{h.sub && <small>{h.sub}</small>}</span>
+                    </MusicLink>
+                  </div>
+                );
+              })}
+            </div>
           ))}
         </div>
-      </div>
-
-      <div className={open && term.length > 1 ? "absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-token bg-[#111321] shadow-lg" : "hidden"}>
-        <ul id={`${uid}-list`} role="listbox" aria-label="Results">
-          {hits.map((h, i) => (
-            <li key={h.id} id={`${uid}-${i}`} role="option" aria-selected={i === active}>
-              <MusicLink kind={kind} id={h.id} title={h.title} sub={h.sub} cover={h.cover} className={`flex items-center gap-3 px-3 py-2 hover:bg-white/5 ${i === active ? "bg-white/10" : ""}`}>
-                {h.cover && <Cover id={h.cover} title="" sizes="44px" decorative className="h-11 w-11 shrink-0 rounded" />}
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{h.title}</span>
-                  {h.sub && <span className="block truncate text-xs text-muted">{h.sub}</span>}
-                </span>
-              </MusicLink>
-            </li>
-          ))}
-        </ul>
-        <div role="status" className={message ? "flex items-center justify-between gap-3 px-3 py-3 text-sm text-muted" : ""}>
+        <div role="status" className={message ? "message" : ""}>
           {message}
-          {state === "busy" && <button type="button" className="chip min-h-[44px] px-4" onClick={() => setAttempt((n) => n + 1)}>Try again</button>}
+          {state === "busy" && <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button>}
         </div>
       </div>
     </div>

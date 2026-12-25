@@ -73,24 +73,30 @@ function inIndex(kind: Kind, query: string): Candidate[] {
   return words.length ? index[kind].filter((r) => words.every((w) => r.key.includes(` ${w}`))).map((r) => r.c) : [];
 }
 
-function best(kind: Kind, q: string, list: Candidate[], people: Record<string, number>): Hit[] {
-  return list
+/** Results, best first. `top` says how good the best one is, to compare artists with albums. */
+export type Ranked = { hits: Hit[]; top: number };
+
+function best(kind: Kind, q: string, list: Candidate[], people: Record<string, number>): Ranked {
+  const sorted = list
     .map((c, i) => ({ c, points: score(kind, q, c, people[c.id] ?? c.people ?? 0) - i / 1e4 }))
     .sort((a, b) => b.points - a.points)
-    .slice(0, 8)
-    .map(({ c: { id, title, sub, cover } }) => ({ id, title, ...(sub ? { sub } : {}), ...(cover ? { cover } : {}) }));
+    .slice(0, 8);
+  return {
+    top: sorted[0]?.points ?? -9,
+    hits: sorted.map(({ c: { id, title, sub, cover } }) => ({ id, title, ...(sub ? { sub } : {}), ...(cover ? { cover } : {}) })),
+  };
 }
 
 /** Instant suggestions from the built-in list. */
-export const suggest = (kind: Kind, q: string) => best(kind, q, inIndex(kind, q), {}).slice(0, 5);
+export const suggest = (kind: Kind, q: string) => best(kind, q, inIndex(kind, q), {});
 
-export async function search(kind: Kind, input: string): Promise<Hit[]> {
+export async function search(kind: Kind, input: string): Promise<Ranked> {
   const q = input.trim().toLowerCase().slice(0, 100);
   const found = await (kind === "artist" ? artistCandidates : albumCandidates)(q);
   const ids = new Set(found.map((c) => c.id));
   // Hundreds of albums are called "Blue"; the famous one may not be among those MusicBrainz returns
   const list = [...found, ...inIndex(kind, q).filter((c) => !ids.has(c.id))];
-  if (!list.length) return [];
+  if (!list.length) return { hits: [], top: -9 };
   // Without ListenBrainz the match alone decides
   const people = found.length ? await popularity(kind, [...ids].sort().join(",")).catch(() => ({}) as Record<string, number>) : {};
   return best(kind, q, list, people);

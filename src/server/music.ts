@@ -231,6 +231,6 @@ export async function fromSpotifyId(kind: Kind, spotifyId: string, title = ""): 
   const id = knownMbid(kind, spotifyId) ?? (await lookUp(kind, spotifyId));
   if (id || kind !== "artist" || !title) return id;
   // Artist favourites carry a name. Use it only if exactly one artist has that name.
-  const same = (await search("artist", title)).filter((h) => plain(h.title) === plain(title));
+  const same = (await search("artist", title)).hits.filter((h) => plain(h.title) === plain(title));
   return same.length === 1 && isMbid(same[0]!.id) ? same[0]!.id : null;
 }
