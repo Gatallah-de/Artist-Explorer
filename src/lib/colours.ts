@@ -25,7 +25,13 @@ const vivid = (hex: string) => Math.max(...rgb(hex)) - Math.min(...rgb(hex));
 const mix = (a: string, b: string, t: number) =>
   "#" + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i]! - v) * t).toString(16).padStart(2, "0")).join("");
 
-export const PLAIN: Theme = { bg: "#d5dadb", ink: "#000000", hi: "#000000", two: "#c3cacc" };
+/** The site's own colours, for pages without a cover. The device decides which of the two. */
+export const DAY: Theme = { bg: "#f1e8d6", ink: "#1c1a2b", hi: "#c8402f", two: "#e5d9c1" };
+export const NIGHT: Theme = { bg: "#16151d", ink: "#f1e8d6", hi: "#c8402f", two: "#24222e" };
+export const DARK = "(prefers-color-scheme: dark)";
+
+/** The text colour of a page with this background. */
+export const pageInk = (bg: string) => [DAY, NIGHT].find((t) => t.bg === bg)?.ink ?? inkOn(bg);
 
 /** The colours of a cover as stripes, dark ones on top. Seen in its place until the cover is there. */
 export function bandsOf(palette?: Palette | null) {
@@ -42,7 +48,7 @@ export function bandsOf(palette?: Palette | null) {
 
 /** Background, text, button and second background for a page. */
 export function themeOf(palette?: Palette | null): Theme {
-  if (!palette?.length) return PLAIN;
+  if (!palette?.length) return DAY;
   const weight = ([hex, share]: Palette[number]) => share * (0.35 + vivid(hex) / 160);
   const bg = [...palette].sort((a, b) => weight(b) - weight(a))[0]![0];
   const ink = inkOn(bg);
@@ -53,6 +59,12 @@ export function themeOf(palette?: Palette | null): Theme {
 }
 
 export function themeCss(palette?: Palette | null) {
+  if (!palette?.length) return `${rootCss(DAY, DAY.ink, DAY.two)}@media ${DARK}{${rootCss(NIGHT, NIGHT.ink, NIGHT.two)}}`;
   const t = themeOf(palette);
-  return `:root{--bg:${t.bg};--ink:${t.ink};--hi:${t.hi};--hi-ink:${inkOn(t.hi)};--two:${t.two};--two-ink:${inkOn(t.two)};--bands:${bandsOf(palette) ?? t.two};color-scheme:${t.ink === "#ffffff" ? "dark" : "light"};--flipped:${t.ink === "#ffffff" ? "light" : "dark"}}`;
+  return rootCss(t, inkOn(t.two), bandsOf(palette)!);
+}
+
+function rootCss(t: Theme, twoInk: string, bands: string) {
+  const [scheme, flipped] = luminance(t.bg) < luminance(t.ink) ? ["dark", "light"] : ["light", "dark"];
+  return `:root{--bg:${t.bg};--ink:${t.ink};--hi:${t.hi};--hi-ink:${inkOn(t.hi)};--two:${t.two};--two-ink:${twoInk};--bands:${bands};color-scheme:${scheme};--flipped:${flipped}}`;
 }

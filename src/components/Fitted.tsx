@@ -1,0 +1,5 @@
+/** A large title that gets smaller if its longest word wouldn't fit the column. */
+export default function Fitted({ children }: { children: string }) {
+  const chars = Math.max(...children.split(/\s+/).map((word) => word.length));
+  return <span className="fitted" style={{ "--chars": chars } as React.CSSProperties}>{children}</span>;
+}

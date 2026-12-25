@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import stored from "../../src/data/colours.json" with { type: "json" };
 import { cleanText, saysYears } from "../../src/lib/bio";
-import { contrast, inkOn, themeOf, type Palette } from "../../src/lib/colours";
+import { contrast, DAY, inkOn, NIGHT, themeOf, type Palette } from "../../src/lib/colours";
 import { connect, levelOf, mainRoles, type Graph, type Level } from "../../src/lib/connect";
 import { numberer } from "../../src/lib/credits";
 import { best } from "../../src/lib/find";
@@ -12,6 +12,10 @@ test("text on every page colour has enough contrast", () => {
   for (const palette of Object.values(stored) as unknown as Palette[]) {
     const { bg, hi, two } = themeOf(palette);
     for (const colour of [bg, hi, two]) expect(contrast(colour, inkOn(colour))).toBeGreaterThanOrEqual(4.5);
+  }
+  for (const { bg, ink, hi, two } of [DAY, NIGHT]) {
+    for (const colour of [bg, two]) expect(contrast(colour, ink)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hi, inkOn(hi))).toBeGreaterThanOrEqual(4.5);
   }
 });
 

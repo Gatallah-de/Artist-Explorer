@@ -26,6 +26,8 @@ b { font-weight: 700; }
 
 /* Text */
 .name { font-size: clamp(40px, 6.2vw, 84px); font-weight: 800; line-height: .98; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: break-word; }
+.name:has(> .fitted) { width: 100%; container-type: inline-size; }
+.fitted { display: block; font-size: min(1em, 100cqi / (var(--chars) * .5)); letter-spacing: -.025em; } /* a letter is about half as wide as it is high */
 .line { font-size: clamp(20px, 2vw, 24px); font-weight: 700; line-height: 1.25; text-wrap: balance; }
 h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
 .bio { max-width: 62ch; }
@@ -133,6 +135,7 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 
 /* How are they connected? */
 .ask { display: grid; gap: 20px; padding-block: 14px 16px; }
+.ask + .part { padding-top: 0; }
 .connect { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; }
 .connect .search { width: auto; }
 .connect input { height: 48px; }

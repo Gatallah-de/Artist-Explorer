@@ -1,15 +1,31 @@
 import { ALBUMS, ARTIST, BUSY, IDA, MISSING, NEIGHBOUR, NIGHT_FERRY, NO_COVER, OLD_ARTIST } from "../world.mjs";
+import { DAY, NIGHT } from "../../src/lib/colours";
 import { expect, test } from "./fixtures";
 
-test("home opens with Heaven or Las Vegas, and a stripe opens its record", async ({ page, isMobile }) => {
+const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+
+test("home opens in the site's own colours, and a stripe opens its record and brings its colours", async ({ page, isMobile }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Heaven or Las Vegas" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Deathconsciousness" })).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("background-color", rgb(DAY.bg));
   const stripe = page.locator(".stripes li").nth(2);
   const label = (await stripe.getByRole("link").getAttribute("aria-label"))!; // "Title, artist, year"
   if (isMobile) await stripe.tap();
   else await stripe.hover();
   await expect(stripe).toHaveAttribute("data-on", "true");
   await expect.poll(async () => label.startsWith(`${await page.locator(".say h2").innerText()}, `)).toBe(true);
+  await expect(page.locator("body")).not.toHaveCSS("background-color", rgb(DAY.bg));
+});
+
+test("pages without a cover have the site's own colours, dark on a dark device", async ({ page }) => {
+  for (const [colorScheme, theme] of [["light", DAY], ["dark", NIGHT]] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const path of ["/", "/explore", "/about", "/favorites", "/privacy", `/album/${MISSING}`]) {
+      await page.goto(path);
+      await expect(page.locator("body"), path).toHaveCSS("background-color", rgb(theme.bg));
+      await expect(page.locator("body"), path).toHaveCSS("color", rgb(theme.ink));
+    }
+  }
 });
 
 test("an artist page shows the albums, most played first, and can sort them by year", async ({ page }) => {

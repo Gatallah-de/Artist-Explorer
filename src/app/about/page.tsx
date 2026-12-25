@@ -1,25 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Cover from "@/components/Cover";
-import MusicLink from "@/components/MusicLink";
 import Paint from "@/components/Paint";
-import { knownColours } from "@/server/colours";
 
 export const metadata: Metadata = { title: "About", description: "Where the data on Back Cover comes from.", alternates: { canonical: "/about" } };
-
-const RECORD = { id: "12fab6b9-4eaf-33b0-963e-cae03ac332fe", title: "Heaven or Las Vegas", sub: "Cocteau Twins, 1990" };
 
 export default function AboutPage() {
   return (
     <>
-      <Paint palette={knownColours([RECORD.id])[RECORD.id]} />
+      <Paint />
       <div className="wrap hero">
         <div className="say">
           <h1 className="name">About</h1>
           <p className="bio">Back Cover shows who played, sang and recorded an album, and what else an artist has made.</p>
-          <p className="bio">Every page takes its colours from the album cover. This one uses <MusicLink kind="album" {...RECORD} cover={RECORD.id}>{RECORD.title}</MusicLink> by Cocteau Twins.</p>
+          <p className="bio">Album and artist pages take their colours from the covers.</p>
         </div>
-        <span className="big wide-only"><Cover id={RECORD.id} title={RECORD.title} sizes="45vw" decorative sharp /></span>
       </div>
       <section className="two" aria-labelledby="data-h">
         <div className="wrap">

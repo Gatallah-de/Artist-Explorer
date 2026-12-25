@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import type { Palettes } from "@/lib/colours";
 import Cover from "./Cover";
+import Fitted from "./Fitted";
 import { recall, type Glimpse } from "./MusicLink";
 import Paint, { WithColours } from "./Paint";
 
@@ -20,7 +21,7 @@ export default function Loading({ id, page, known, colours, later, what, instead
       <WithColours now={colours} later={later}>{(all) => <Paint palette={all[cover ?? ""]} />}</WithColours>
       <div className={`wrap hero ${page === "person" ? "small" : ""}`}>
         <div className="say">
-          <h1 className="name">{now.title ?? "Loading"}</h1>
+          <h1 className="name"><Fitted>{now.title ?? "Loading"}</Fitted></h1>
           {page === "artist" && <><p className="facts" aria-hidden>&nbsp;</p><div className="about">{wait}</div><i className="button gap" aria-hidden /></>}
           {page === "album" && <><p className="by">{now.sub?.replace(/, \d{4}$/, "") ?? "\u00a0"}</p><p aria-hidden>&nbsp;</p><i className="button gap" aria-hidden /></>}
           {page === "person" && wait}
