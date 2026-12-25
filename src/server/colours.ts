@@ -23,16 +23,27 @@ export const knownColours = (ids: (string | undefined)[]): Palettes =>
 /** The main colour of a cover, to fill its place until it has loaded. */
 export const tintOf = (id: string) => (builtIn[id] ? themeOf(builtIn[id]).bg : undefined);
 
-/** Colours of these covers, six at a time. Never fails: what isn't there after 8 seconds is left out. */
-export async function coloursOf(ids: (string | undefined)[], until?: number): Promise<Palettes> {
-  const found = knownColours(ids);
-  const open = [...new Set(ids)].filter((id): id is string => Boolean(id) && !found[id!]);
+const AT_ONCE = 10; // the archive takes seconds for each cover, but isn't slower with more of them
+
+/**
+ * Colours of the covers that aren't built in, one promise for each, so every one can be shown as soon as
+ * it is there. They load in this order. Never fails: what isn't there after 8 seconds stays empty.
+ */
+export function coloursEach(ids: (string | undefined)[], until?: number): Promise<Palettes>[] {
+  const open = [...new Set(ids)].filter((id): id is string => Boolean(id) && !builtIn[id!]);
+  if (!open.length) return [];
+  const done = new Map<string, (found: Palettes) => void>();
+  const each = open.map((id) => new Promise<Palettes>((resolve) => done.set(id, resolve)));
   const worker = async () => {
     for (let id = open.shift(); id; id = open.shift()) {
       const colours = await fromCover(id).catch(() => undefined);
-      if (colours !== undefined) found[id] = colours;
+      done.get(id)!(colours === undefined ? {} : { [id]: colours });
     }
   };
-  if (open.length) await inTime(Promise.all([1, 2, 3, 4, 5, 6].map(worker)), until).catch(() => undefined);
-  return { ...found };
+  void inTime(Promise.all(Array.from({ length: AT_ONCE }, worker)), until).catch(() => undefined).finally(() => done.forEach((end) => end({})));
+  return each;
 }
+
+/** Colours of all these covers together. */
+export const coloursOf = async (ids: (string | undefined)[], until?: number): Promise<Palettes> =>
+  Object.assign(knownColours(ids), ...(await Promise.all(coloursEach(ids, until))));

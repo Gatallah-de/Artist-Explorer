@@ -113,13 +113,17 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 /* Stripes */
 .stripes { --tall: 300px; position: relative; display: flex; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
 .stripes::-webkit-scrollbar { display: none; }
-.stripes li { flex: var(--wide) 0 28px; height: var(--tall); transform-origin: 0 50%; }
-.stripes li[data-on] { flex: 0 0 var(--tall); }
+.stripes li { --slim: 28px; flex: var(--wide) 0 var(--slim); height: var(--tall); transform-origin: 0 50%; }
+/* The open stripe gets the same extra width whichever it is: as much as the narrowest needs to show its cover, or nothing.
+   So the closed ones never change their width, and the open one always covers the place where it was closed. The mouse stays on it. */
+.stripes li[data-on] { flex-basis: calc(var(--slim) + max(0px, var(--tall) - var(--slim) - var(--least) * max(0px, 100% - var(--tall) - var(--slim) * var(--others)))); }
 .stripes a { position: relative; display: flex; flex-direction: column; height: 100%; overflow: hidden; outline-offset: -4px; }
 .stripes i { flex: 1 1 0; }
 .stripes li a { animation: rise .24s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--n) * var(--gap)); }
 [data-back] .stripes li a { animation: none; }
 .stripes .blank { background: color-mix(in srgb, var(--ink) 22%, var(--bg)); border-right: 2px solid var(--bg); }
+.stripes [data-late] { animation: fill .3s ease-out; } /* colours that came later than their stripe */
+@keyframes fill { from { background: color-mix(in srgb, var(--ink) 22%, var(--bg)); } }
 .stripes .cover { position: absolute; inset: 0 auto 0 50%; width: var(--tall); max-width: none; height: var(--tall); translate: -50% 0; border-radius: 0; }
 .stripes :is(img, canvas).cover { background: none; } /* the stripe keeps its colours until the cover is there */
 .stripes .sleeve { padding: 24px; }

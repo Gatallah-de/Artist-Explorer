@@ -5,16 +5,17 @@
  */
 import { appendFileSync } from "node:fs";
 import sharp from "sharp";
-import { ALBUMS, ARTIST, BUSY, IDA, NEIGHBOUR, OLD_ARTIST, PEOPLE, UNEXPECTED, WIKIDATA } from "./world.mjs";
+import { ALBUMS, ARTIST, BUSY, IDA, LATE, NEIGHBOUR, OLD_ARTIST, PEOPLE, ROWS, UNEXPECTED, WIKIDATA } from "./world.mjs";
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 const albumOf = (id) => ALBUMS.find((a) => a.id === id);
-const nameOf = (id) => [ARTIST, NEIGHBOUR, { id: IDA, name: PEOPLE.bass[1] }].find((a) => a.id === id)?.name;
+const nameOf = (id) => [ARTIST, NEIGHBOUR, { id: IDA, name: PEOPLE.bass[1] }, { id: LATE, name: "Late Covers" }, ...ROWS.map(({ by, count }) => ({ id: by, name: `Row of ${count}` }))].find((a) => a.id === id)?.name;
 const artistCredit = (a) => [{ name: nameOf(a.by), joinphrase: "", artist: { id: a.by, name: nameOf(a.by) } }];
 const recording = (a, i) => `${a.id.slice(0, -4)}${String(9000 + i)}`;
 
 async function cover(id) {
   if (albumOf(id)?.noCover) return new Response(null, { status: 404 });
+  if (albumOf(id)?.slowCover) await new Promise((r) => setTimeout(r, 3000));
   const hue = parseInt(id.slice(-4), 16) % 360;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500"><rect width="500" height="500" fill="hsl(${hue} 60% 30%)"/><circle cx="250" cy="250" r="150" fill="hsl(${(hue + 150) % 360} 70% 60%)"/></svg>`;
   return new Response(new Uint8Array(await sharp(Buffer.from(svg)).png().toBuffer()), { headers: { "Content-Type": "image/png" } });

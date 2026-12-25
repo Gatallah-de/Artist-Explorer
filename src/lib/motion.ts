@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { extract, SIDE } from "./palette";
 import { bandsOf, contrast, inkOn, themeOf, type Palette, type Palettes } from "./colours";
 
@@ -27,7 +27,6 @@ let shown = ""; // background the page has now
 let early: { bg: string; wash: Wash } | undefined; // the colour of the next page, on its way since the click
 const running: (() => void)[] = []; // ends what still moves
 let timer: ReturnType<typeof setTimeout> | undefined;
-let moved = false; // someone has changed page since the site was loaded
 let goingBack = false;
 const clicked = new Map<string, { id: string; box: Box; bg: string }>(); // address: the cover that people left through, and the colour of the page
 
@@ -46,7 +45,9 @@ const centre = (b: Box) => [b.left + b.width / 2, b.top + b.height / 2] as const
 
 type Picture = { src: string; width: number; img: HTMLImageElement };
 const pictures = new Map<string, Picture>(); // cover: the sharpest picture the browser has loaded
-const palettes: Palettes = {};
+let palettes: Palettes = {}; // a new object with every change
+const wanted = new Set<string>(); // covers whose colours are read from the picture if that is there first
+const watching = new Set<() => void>();
 
 export const widthOf = (src: string) => Number(/(\d+)\.webp/.exec(src)?.[1] ?? 0);
 export const pictureOf = (id: string) => pictures.get(id);
@@ -54,7 +55,11 @@ export function keepPicture(id: string, src: string, loaded?: HTMLImageElement) 
   const width = widthOf(src);
   if ((pictures.get(id)?.width ?? 0) >= width) return;
   // Holding on to the element keeps the picture in memory, so it can be shown at once
-  if (loaded) return void pictures.set(id, { src, width, img: loaded });
+  if (loaded) {
+    pictures.set(id, { src, width, img: loaded });
+    if (wanted.has(id)) readColours(id, loaded);
+    return;
+  }
   const img = new Image();
   img.src = src;
   void img.decode().then(() => keepPicture(id, src, img), () => undefined);
@@ -69,17 +74,53 @@ export function drawCover(canvas: HTMLCanvasElement, from: HTMLImageElement | HT
   const [dw, dh] = [(canvas.width * w) / side, (canvas.width * h) / side];
   canvas.getContext("2d")!.drawImage(from, (canvas.width - dw) / 2, (canvas.width - dh) / 2, dw, dh);
 }
+const loading = new Map<string, Promise<void>>();
 /** Loads a cover before it is needed. Resolves in any case, also when there is none. */
 export function fetchPicture(id: string, width: 160 | 320): Promise<void> {
   if (pictures.has(id)) return Promise.resolve();
+  const src = `/cover/${id}/${width}.webp`;
+  const current = loading.get(src);
+  if (current) return current;
   const img = new Image();
   if (width === 160) img.fetchPriority = "low"; // only a precaution, so everything else goes first
-  img.src = `/cover/${id}/${width}.webp`;
-  return img.decode().then(() => keepPicture(id, img.src, img), () => undefined);
+  img.src = src;
+  const next = img.decode().then(() => keepPicture(id, img.src, img), () => undefined).finally(() => loading.delete(src));
+  loading.set(src, next);
+  return next;
 }
-export const keepPalettes = (all: Palettes) => { for (const id in all) if (all[id]) palettes[id] = all[id]; };
-/** Colours from earlier pages. Not used for the first page: there the server decides. */
-export const rememberedPalettes = (): Palettes => (moved ? palettes : {});
+
+/** Remembers colours and redraws what uses them. The first ones for a cover stay, so nothing changes colour twice, unless these are `sure`. */
+export function keepPalettes(all: Palettes, sure = false) {
+  const fresh = Object.entries(all).filter(([id, palette]) => palette?.length && palette !== palettes[id] && (sure || !palettes[id]));
+  if (!fresh.length) return;
+  palettes = { ...palettes, ...Object.fromEntries(fresh) };
+  for (const tell of watching) tell();
+}
+const watch = (tell: () => void) => { watching.add(tell); return () => void watching.delete(tell); };
+const NONE: Palettes = {};
+/** All colours the browser knows so far. */
+export const usePalettes = () => useSyncExternalStore(watch, () => palettes, () => NONE);
+
+function readColours(id: string, img: HTMLImageElement) {
+  if (!palettes[id]) keepPalettes({ [id]: readPalette(img) });
+}
+/** From now on the colours of these covers may also come from their pictures. */
+export function wantColours(ids: string[]) {
+  for (const id of ids) {
+    wanted.add(id);
+    const picture = pictures.get(id);
+    if (picture) readColours(id, picture.img);
+  }
+}
+const asked = new Set<string>();
+/** Asks the server for the colours of one cover, unless we have them. Never fails. */
+export async function askColours(id: string) {
+  if (palettes[id] || asked.has(id)) return;
+  asked.add(id);
+  const found: Palettes = await fetch(`/api/colours?ids=${id}`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  if (id in found) keepPalettes(found);
+  else asked.delete(id); // too slow this time
+}
 
 /** Reads the colours straight from a loaded picture, the same way the server does. */
 function readPalette(img: HTMLImageElement): Palette | null {
@@ -134,15 +175,11 @@ function stop() {
 export function leave(el?: Element | null, href?: string) {
   if (href && new URL(href, location.href).pathname === location.pathname) return;
   goingBack = false;
-  moved = true;
   delete document.documentElement.dataset.back;
   // A button like "Open album" has no cover inside, but the one beside it shows the same album
   const beside = bigCover();
   const cover = el?.querySelector<HTMLElement>("[data-cover]") ?? (beside && href?.includes(beside.dataset.cover!) ? beside : undefined);
-  if (cover instanceof HTMLImageElement && cover.complete && cover.naturalWidth && !palettes[cover.dataset.cover!]) {
-    const palette = readPalette(cover);
-    if (palette?.length) palettes[cover.dataset.cover!] = palette;
-  }
+  if (cover instanceof HTMLImageElement && cover.complete && cover.naturalWidth) readColours(cover.dataset.cover!, cover);
   if (still()) return;
   stop();
   const lifted = cover && inSight(boxOf(cover)) ? lift(cover) : undefined;
@@ -164,7 +201,6 @@ export function leave(el?: Element | null, href?: string) {
 /** The browser's back and forward buttons. The old page is still there at this moment. */
 export function leaveBack() {
   goingBack = true;
-  moved = true;
   document.documentElement.dataset.back = "";
   if (still()) return;
   stop();
@@ -369,15 +405,16 @@ function wash(animation: Animation, layer: HTMLElement, needs: Wait): Wash {
   };
 }
 
-/** The page has a new background. Between pages it spreads from the cover, otherwise it fades. */
+/** The page has a new background. Between pages it spreads from the cover, otherwise it fades and the text changes with it. */
 export function recolour(bg: string) {
   const old = shown;
   if (old === bg) return;
   shown = bg;
   if (!old || trip || still()) return;
-  const layer = fade(old);
-  layer.finish();
-  if (!readable(bg, old)) holdText([...document.querySelectorAll<HTMLElement>(".top, footer, #main :is(.say, .caption, .part, .plain)")])(layer.reaches);
+  fade(old).finish();
+  // The fade starts fast: it is halfway after a third of its time, and that is when the text takes its new colour
+  const ink = inkOn(old);
+  if (ink !== inkOn(bg)) document.documentElement.animate({ "--ink": [ink, ink] } as PropertyIndexedKeyframes, FADE / 3);
 }
 
 /* ---------- Coming back to a page as it was left ---------- */
