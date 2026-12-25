@@ -269,7 +269,6 @@ footer { padding-block: 28px; font-size: 15px; }
   .credits { font-size: calc(18px + 3 * var(--up)); }
   /* Lines of about 70 letters at most */
   .bio, .credits, .note, .say > p:not(.name, .actions), .shared dl { max-width: 51ch; }
-  footer.wrap { padding-right: calc(var(--page) - 51ch); }
 }
 
 @media (max-width: 820px) {
