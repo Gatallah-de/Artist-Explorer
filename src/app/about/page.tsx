@@ -19,7 +19,7 @@ export default function AboutPage() {
           <p className="bio">Back Cover shows who played, sang and recorded an album, and what else an artist has made.</p>
           <p className="bio">Every page takes its colours from the album cover. This one uses <MusicLink kind="album" {...RECORD} cover={RECORD.id}>{RECORD.title}</MusicLink> by Cocteau Twins.</p>
         </div>
-        <span className="big wide-only"><Cover id={RECORD.id} title={RECORD.title} sizes="45vw" decorative /></span>
+        <span className="big wide-only"><Cover id={RECORD.id} title={RECORD.title} sizes="45vw" decorative sharp /></span>
       </div>
       <section className="two" aria-labelledby="data-h">
         <div className="wrap">

@@ -1,20 +1,20 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { drawCover, keepPicture, pictureOf } from "@/lib/motion";
+import { drawCover, keepPicture, pictureOf, widthOf } from "@/lib/motion";
 
-type Props = { id?: string | undefined; title: string; sizes: string; className?: string; eager?: boolean; decorative?: boolean; /** Main colour of the cover, seen until it is there */ tint?: string | undefined };
+type Props = { id?: string | undefined; title: string; sizes: string; className?: string; eager?: boolean; decorative?: boolean; /** Main colour of the cover, seen until it is there */ tint?: string | undefined; /** The widest picture is stored too, so it can load right away */ sharp?: boolean | undefined };
 
 const WAITS = [1500, 4000]; // ms before trying a cover again
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const never = () => () => undefined;
-const srcSet = (id: string) => [160, 320, 640].map((w) => `/cover/${id}/${w}.webp ${w}w`).join(", ");
+const srcSet = (id: string, widths: number[]) => widths.map((w) => `/cover/${id}/${w}.webp ${w}w`).join(", ");
 
 /** Album cover from our own /cover route. Without a picture it becomes a plain sleeve with the title. */
 export default function Cover(props: Props) {
   return <Picture key={props.id} {...props} />;
 }
 
-function Picture({ id, title, sizes, className = "", eager = false, decorative = false, tint }: Props) {
+function Picture({ id, title, sizes, className = "", eager = false, decorative = false, tint, sharp = false }: Props) {
   const [missing, setMissing] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // A picture of this cover that is already loaded is shown at once. The sharper one follows when it is ready.
@@ -33,8 +33,36 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
 
   const loaded = () => {
     const el = img.current;
-    if (el && id) keepPicture(id, el.currentSrc);
+    if (!el || !id) return;
+    keepPicture(id, el.currentSrc);
+    void sharpen(widthOf(el.currentSrc));
   };
+
+  /**
+   * Goes on to wider pictures until the cover is as sharp as the screen. They load out of sight and
+   * take the place of the one before when they are ready. 640 often comes from the slow archive,
+   * so 320 is always there first.
+   */
+  const gone = useRef(false);
+  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
+  const sharpening = useRef(false);
+  async function sharpen(have: number) {
+    if (!id || sharpening.current) return;
+    sharpening.current = true;
+    for (const width of [320, 640]) {
+      const el = img.current ?? canvas.current;
+      if (gone.current || !el) break;
+      if (width <= have || el.clientWidth * devicePixelRatio <= have * 1.1) continue;
+      const next = new Image();
+      if (!eager) next.fetchPriority = "low";
+      next.src = `/cover/${id}/${width}.webp`;
+      if (!(await next.decode().then(() => true, () => false))) break;
+      keepPicture(id, next.src, next);
+      have = width;
+      if (!gone.current) setReady(pictureOf(id));
+    }
+    sharpening.current = false;
+  }
 
   /** Slow or failed: that happens with new covers, and a second try usually works. */
   const failed = async () => {
@@ -44,19 +72,9 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
   };
 
   useEffect(() => {
-    const el = img.current ?? canvas.current;
-    if (!el || !id || !ready || ready.width >= 640 || el.clientWidth * devicePixelRatio <= ready.width * 1.1) return;
-    let gone = false;
-    const sharper = new Image();
-    sharper.sizes = sizes;
-    sharper.srcset = srcSet(id);
-    sharper.decode().then(() => {
-      keepPicture(id, sharper.currentSrc, sharper);
-      if (!gone) setReady(pictureOf(id));
-    }, () => undefined);
-    return () => { gone = true; };
+    if (ready) void sharpen(ready.width);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, []);
   // It may have loaded or failed before React was ready to hear about it
   useEffect(() => {
     if (!img.current?.complete) return;
@@ -76,7 +94,7 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
       ref={img}
       data-cover={id}
       className={`cover ${className}`}
-      {...(ready ? { src: ready.src } : { src: `/cover/${id}/320.webp`, srcSet: srcSet(id), sizes })}
+      {...(ready ? { src: ready.src } : { src: `/cover/${id}/320.webp`, srcSet: srcSet(id, sharp ? [160, 320, 640] : [160, 320]), sizes })}
       alt={decorative ? "" : `Cover of ${title}`}
       width={320}
       height={320}
