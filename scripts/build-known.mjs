@@ -48,8 +48,9 @@ async function top(kind, key, total) {
   return rows;
 }
 
+const LINK = /open\.spotify\.com\/(artist|album)\/([0-9A-Za-z]{22})/;
 const spotifyIds = (relations, kind) =>
-  (relations ?? []).map((r) => r.url?.resource?.match(new RegExp(`open\.spotify\.com/${kind}/(\w{22})`))?.[1]).filter(Boolean);
+  (relations ?? []).map((r) => r.url?.resource?.match(LINK)).filter((m) => m?.[1] === kind).map((m) => m[2]);
 
 const seeds = JSON.parse(fs.readFileSync("src/data/seeds.json", "utf8"));
 const before = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : { artists: {}, albums: {} };
