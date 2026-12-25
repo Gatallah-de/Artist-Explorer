@@ -30,6 +30,9 @@ async function isThere(id: string, title: string): Promise<boolean> {
 // Old records are often on Spotify only as "Changes - 2015 Remaster", and the first version may not play everywhere
 const VERSIONS = ["", ...Array.from({ length: 10 }, (_, i) => 2018 - i).flatMap((y) => [` - ${y} Remaster`, ` - Remastered ${y}`])];
 
+/** The songs of an artist or album page, as `getPlayable` wants them. */
+export const songList = (songs: { title: string; album?: string | undefined }[]) => JSON.stringify(songs.map((s) => [s.title, s.album ?? ""]));
+
 /**
  * Up to four Spotify IDs for each song, best first, or null if there is none. ListenBrainz
  * suggests them and Spotify confirms the first. `songs` is JSON: [title, album][].

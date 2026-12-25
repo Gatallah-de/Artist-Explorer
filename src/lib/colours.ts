@@ -27,6 +27,19 @@ const mix = (a: string, b: string, t: number) =>
 
 export const PLAIN: Theme = { bg: "#d5dadb", ink: "#000000", hi: "#000000", two: "#c3cacc" };
 
+/** The colours of a cover as stripes, dark ones on top. Seen in its place until the cover is there. */
+export function bandsOf(palette?: Palette | null) {
+  if (!palette?.length) return undefined;
+  const all = palette.reduce((sum, [, share]) => sum + share, 0);
+  let at = 0;
+  const stops = [...palette].sort((a, b) => luminance(a[0]) - luminance(b[0])).map(([hex, share]) => {
+    const from = at;
+    at += (share / all) * 100;
+    return `${hex} ${from.toFixed(1)}% ${at.toFixed(1)}%`;
+  });
+  return `linear-gradient(${stops.join(",")})`;
+}
+
 /** Background, text, button and second background for a page. */
 export function themeOf(palette?: Palette | null): Theme {
   if (!palette?.length) return PLAIN;
@@ -41,5 +54,5 @@ export function themeOf(palette?: Palette | null): Theme {
 
 export function themeCss(palette?: Palette | null) {
   const t = themeOf(palette);
-  return `:root{--bg:${t.bg};--ink:${t.ink};--hi:${t.hi};--hi-ink:${inkOn(t.hi)};--two:${t.two};--two-ink:${inkOn(t.two)};color-scheme:${t.ink === "#ffffff" ? "dark" : "light"};--flipped:${t.ink === "#ffffff" ? "light" : "dark"}}`;
+  return `:root{--bg:${t.bg};--ink:${t.ink};--hi:${t.hi};--hi-ink:${inkOn(t.hi)};--two:${t.two};--two-ink:${inkOn(t.two)};--bands:${bandsOf(palette) ?? t.two};color-scheme:${t.ink === "#ffffff" ? "dark" : "light"};--flipped:${t.ink === "#ffffff" ? "light" : "dark"}}`;
 }

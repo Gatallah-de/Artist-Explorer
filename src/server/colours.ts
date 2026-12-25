@@ -1,6 +1,6 @@
 import "server-only";
 import stored from "@/data/colours.json";
-import type { Palette, Palettes } from "@/lib/colours";
+import { themeOf, type Palette, type Palettes } from "@/lib/colours";
 import { extract } from "@/lib/extract";
 import { USER_AGENT } from "@/lib/site";
 import { cached, inTime, MONTH } from "./cache";
@@ -19,6 +19,9 @@ const fromCover = cached("colours", MONTH, async (id: string): Promise<Palette |
 /** Colours we have without asking anyone. */
 export const knownColours = (ids: (string | undefined)[]): Palettes =>
   Object.fromEntries(ids.flatMap((id) => (id && builtIn[id] ? [[id, builtIn[id]]] : [])));
+
+/** The main colour of a cover, to fill its place until it has loaded. */
+export const tintOf = (id: string) => (builtIn[id] ? themeOf(builtIn[id]).bg : undefined);
 
 /** Colours of these covers, six at a time. Never fails: what isn't there after 8 seconds is left out. */
 export async function coloursOf(ids: (string | undefined)[], until?: number): Promise<Palettes> {

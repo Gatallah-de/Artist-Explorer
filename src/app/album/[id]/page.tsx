@@ -10,6 +10,7 @@ import PersonLink from "@/components/PersonLink";
 import OldLink from "@/components/OldLink";
 import { LatePaint } from "@/components/Paint";
 import PlayButton, { PlayNote } from "@/components/PlayButton";
+import Record from "@/components/Record";
 import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
 import type { Palettes } from "@/lib/colours";
@@ -19,16 +20,14 @@ import { longDate } from "@/lib/format";
 import { isMbid, isSpotifyId } from "@/lib/ids";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours } from "@/server/colours";
-import { knownAlbum } from "@/server/known";
-import { getPlayable } from "@/server/spotify";
+import { glimpseOf, knownAlbum } from "@/server/known";
+import { getPlayable, songList } from "@/server/spotify";
 import { linkable, linkableNow } from "@/server/people";
-import { getAlbum, getCredits, getMembers, type Album, type Credits } from "@/server/music";
+import { byline, getAlbum, getCredits, getMembers, type Album, type Credits } from "@/server/music";
 
 export const maxDuration = 60;
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string | string[]; by?: string | string[] }> };
-
-const byline = (album: Album) => album.artists.map((a) => a.name + a.join).join("");
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -57,7 +56,7 @@ export default async function AlbumPage({ params, searchParams }: Props) {
   return (
     <>
       <CleanAddress />
-      <Suspense fallback={<Loading id={id} known={knownAlbum(id) ?? { title: "Loading", cover: id }} colours={knownColours([id])} later={later} what="tracks and credits" />}>
+      <Suspense fallback={<Loading id={id} page="album" known={glimpseOf("album", id) ?? { title: "Loading", cover: id }} colours={knownColours([id])} later={later} what="tracks and credits" />}>
         <AlbumView id={id} until={until} later={later} />
       </Suspense>
     </>
@@ -84,7 +83,7 @@ async function AlbumView({ id, until, later }: { id: string; until: number; late
   }
   if (!album) notFound();
   // Without an answer there are just no play buttons
-  const spotify = inTime(getPlayable(byline(album), JSON.stringify(album.tracks.map((t) => [t.title, album.title]))), until).catch(() => []);
+  const spotify = inTime(getPlayable(byline(album), songList(album.tracks.map((t) => ({ title: t.title, album: album.title })))), until).catch(() => []);
   const term = encodeURIComponent(`${album.title} ${byline(album)}`);
   const total = album.tracks.reduce((sum, t) => sum + (t.ms ?? 0), 0);
   const longest = Math.max(1, ...album.tracks.map((t) => t.ms ?? 0));
@@ -102,13 +101,13 @@ async function AlbumView({ id, until, later }: { id: string; until: number; late
           <p>{facts}</p>
           <FavButton kind="album" id={id} title={album.title} cover={id} />
         </div>
-        <span className="big"><Cover id={id} title={album.title} sizes="(min-width:1240px) 560px, (min-width:820px) 45vw, 90vw" eager /></span>
+        <span className="big"><Record id={id}><Cover id={id} title={album.title} sizes="(min-width:1240px) 560px, (min-width:820px) 45vw, 90vw" eager /></Record></span>
       </div>
 
       <section className="wrap part" aria-labelledby="tracks-h">
         <div className="head"><h2 id="tracks-h">Tracks</h2><PlayNote ids={spotify} songs={album.tracks.length} /></div>
         <ol className="tracks wide">
-          {album.tracks.map((t) => <TrackRow key={t.n} n={t.n} title={t.title} ms={t.ms} longest={longest}><PlayButton ids={spotify} at={t.n - 1} title={t.title} /></TrackRow>)}
+          {album.tracks.map((t) => <TrackRow key={t.n} n={t.n} title={t.title} ms={t.ms} longest={longest}><PlayButton ids={spotify} at={t.n - 1} title={t.title} album={id} /></TrackRow>)}
         </ol>
       </section>
 

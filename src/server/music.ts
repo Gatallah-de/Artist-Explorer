@@ -121,6 +121,9 @@ async function albumFromListenBrainz(id: string): Promise<Album | null> {
   });
 }
 
+/** "Artist & Artist" as printed on the album. */
+export const byline = (album: Album) => album.artists.map((a) => a.name + a.join).join("");
+
 const flatTracks = (r: any): any[] => (r?.media ?? []).flatMap((m: any) => m.tracks ?? []);
 
 const editions = cached("editions-2", MONTH, async (id: string): Promise<{ album: Album; credits: Credits } | null> => {
