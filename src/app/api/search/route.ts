@@ -1,16 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { searchArtists } from "@/server/providers/spotify";
+import { inTime } from "@/server/cache";
+import { search, suggest } from "@/server/search";
 
-export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
+/** ?type=artist|album&q=…  With known=1 it answers at once from the built-in list. */
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const q = searchParams.get("query") ?? "";
-  if (!q || q.length < 2) return NextResponse.json({ artists: [] });
+  const params = req.nextUrl.searchParams;
+  const kind = params.get("type") === "album" ? "album" : "artist";
+  const q = (params.get("q") ?? "").trim();
+  if (q.length < 2) return NextResponse.json({ items: [] });
+  const known = suggest(kind, q);
+  const headers = { "Cache-Control": "public, max-age=300, s-maxage=86400" };
+  if (params.get("known")) return NextResponse.json({ items: known }, { headers });
   try {
-    const artists = await searchArtists(q);
-    return NextResponse.json({ artists });
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    const items = await inTime(search(kind, q));
+    return NextResponse.json({ items }, { headers });
+  } catch {
+    return NextResponse.json({ items: known, error: "busy" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
 }

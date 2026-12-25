@@ -3,6 +3,8 @@
 
 import * as React from "react";
 
+import Cover from "./Cover";
+
 type Kind = "start" | "center";
 
 export type HeroProps = {
@@ -10,11 +12,8 @@ export type HeroProps = {
   eyebrow?: string;
   subtitle?: string;
 
-  /** Background image (under a dark gradient). */
-  bg?: string;
-
-  /** Optional left thumbnail. */
-  thumb?: string;
+  /** Release group whose cover is shown, large behind the text and small beside it. */
+  cover?: string | undefined;
 
   chips?: string[];
 
@@ -41,8 +40,7 @@ export default function Hero({
   title,
   eyebrow,
   subtitle,
-  bg,
-  thumb,
+  cover,
   chips = [],
   rightSlot,
   size = "md",
@@ -74,12 +72,12 @@ export default function Hero({
       style={style}
       aria-labelledby="hero-title"
     >
-      {bg && (
+      {cover && (
         <div
           aria-hidden
           className="absolute inset-0 -z-10"
           style={{
-            backgroundImage: `linear-gradient(180deg, rgba(10,11,16,.65), rgba(10,11,16,.92)), url(${bg})`,
+            backgroundImage: `linear-gradient(180deg, rgba(10,11,16,.65), rgba(10,11,16,.92)), url(/cover/${cover}/320.webp)`,
             backgroundSize: "cover",
             backgroundPosition: "center",
             filter: "saturate(105%)",
@@ -107,18 +105,8 @@ export default function Hero({
             align === "center" ? "items-center" : "items-start",
           ].join(" ")}
         >
-          {thumb && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={thumb}
-              alt=""
-              className="
-                h-16 w-16 rounded-xl object-cover
-                border border-token ring-1 ring-white/5
-                shadow-inner
-                md:h-20 md:w-20
-              "
-            />
+          {cover && (
+            <Cover id={cover} title={title} sizes="80px" eager decorative className="h-16 w-16 shrink-0 rounded-xl border border-token md:h-20 md:w-20" />
           )}
 
           <div className="min-w-0 flex-1">

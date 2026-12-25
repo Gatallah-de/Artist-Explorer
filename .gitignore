@@ -19,3 +19,6 @@
 /coverage
 /test-results
 /playwright-report
+
+# answers saved by scripts/build-known.mjs
+/.cache

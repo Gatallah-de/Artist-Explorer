@@ -1,382 +1,133 @@
-// src/components/Search.tsx
 "use client";
-
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useEffect, useId, useState } from "react";
+import { plain, type Kind } from "@/lib/ids";
+import Cover from "./Cover";
+import MusicLink, { remember } from "./MusicLink";
 
-/* ---------- API shapes ---------- */
-type ArtistAPIItem = {
-  id: { spotify: string };
-  name: string;
-  images?: { url?: string }[];
-};
-type AlbumAPIItem = {
-  id: string;
-  title: string;
-  year?: number;
-  image?: string;
-  artist?: string;
-};
+type Hit = { id: string; title: string; sub?: string; cover?: string };
+type State = "idle" | "loading" | "done" | "busy";
 
-/* ---------- Internal rows ---------- */
-type ArtistRow = { type: "artist"; id: string; title: string; image?: string };
-type AlbumRow  = { type: "album";  id: string; title: string; image?: string; subtitle?: string };
-type Row = ArtistRow | AlbumRow;
-type Mode = "artists" | "albums";
-
-const MAX_RESULTS = 3;
-const DEBOUNCE_MS = 250;
+const KINDS: [Kind, string][] = [["artist", "Artists"], ["album", "Albums"]];
 
 export default function Search() {
   const router = useRouter();
-
-  /* UI state */
+  const uid = useId();
   const [q, setQ] = useState("");
+  const [kind, setKind] = useState<Kind>("artist");
+  const [hits, setHits] = useState<Hit[]>([]);
+  const [state, setState] = useState<State>("idle");
   const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [mode, setMode] = useState<Mode>("artists");
-  const [selIdx, setSelIdx] = useState(-1);
+  const [active, setActive] = useState(-1);
+  const [attempt, setAttempt] = useState(0);
+  const term = q.trim();
 
-  /* Results */
-  const [artists, setArtists] = useState<ArtistRow[]>([]);
-  const [albums,  setAlbums]  = useState<AlbumRow[]>([]);
-
-  /* Refs */
-  const boxRef   = useRef<HTMLDivElement>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const timerRef = useRef<number | null>(null);
-
-  /* ---------- Fetch per-mode (hard-capped to MAX_RESULTS) ---------- */
-  const runSearch = useCallback(async (val: string, m: Mode) => {
-    if (abortRef.current) abortRef.current.abort();
-    abortRef.current = new AbortController();
-    const { signal } = abortRef.current;
-
-    setLoading(true);
-
-    try {
-      if (m === "artists") {
-        const r = await fetch(
-          `/api/search/artists?q=${encodeURIComponent(val)}&limit=${MAX_RESULTS}`,
-          { cache: "no-store", signal }
-        );
-        const j = await r.json();
-        const items: ArtistAPIItem[] = Array.isArray(j?.items) ? j.items : [];
-
-        const rows: ArtistRow[] = items.slice(0, MAX_RESULTS).map((x) => {
-          const img = x.images?.[0]?.url;
-          return {
-            type: "artist",
-            id: x.id.spotify,
-            title: x.name,
-            ...(img ? { image: img } : {}),
-          };
-        });
-
-        setArtists(rows);
-        setAlbums([]); // clear the other list
-        setOpen(rows.length > 0);
-        setSelIdx(rows.length > 0 ? 0 : -1);
-      } else {
-        const r = await fetch(
-          `/api/search/albums?q=${encodeURIComponent(val)}&limit=${MAX_RESULTS}`,
-          { cache: "no-store", signal }
-        );
-        const j = await r.json();
-        const items: AlbumAPIItem[] = Array.isArray(j?.items) ? j.items : [];
-
-        const rows: AlbumRow[] = items.slice(0, MAX_RESULTS).map((x) => {
-          const img = x.image;
-          return {
-            type: "album",
-            id: x.id,
-            title: x.title,
-            ...(img ? { image: img } : {}),
-            subtitle: [x.artist, x.year].filter(Boolean).join(" • "),
-          };
-        });
-
-        setAlbums(rows);
-        setArtists([]); // clear the other list
-        setOpen(rows.length > 0);
-        setSelIdx(rows.length > 0 ? 0 : -1);
-      }
-    } catch {
-      // reset on error
-      setArtists([]);
-      setAlbums([]);
-      setOpen(false);
-      setSelIdx(-1);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  /* ---------- Debounced runner ---------- */
-  const debounced = useMemo(
-    () => (val: string, m: Mode) => {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => {
-        if (!val.trim()) {
-          setArtists([]); setAlbums([]);
-          setOpen(false); setSelIdx(-1);
-          if (abortRef.current) abortRef.current.abort();
-          return;
-        }
-        runSearch(val, m);
-      }, DEBOUNCE_MS);
-    },
-    [runSearch]
-  );
-
-  /* Close when clicking outside */
   useEffect(() => {
-    const onDoc = (e: MouseEvent) => {
-      if (!boxRef.current) return;
-      if (!boxRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, []);
-
-  /* Cleanup on unmount */
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) window.clearTimeout(timerRef.current);
-      if (abortRef.current) abortRef.current.abort();
-    };
-  }, []);
-
-  /* Re-run when the mode switches (keep the same query) */
-  useEffect(() => {
-    if (q.trim()) debounced(q, mode);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
-
-  /* Display list based on mode (already MAX_RESULTS capped) */
-  const display: Row[] = useMemo(
-    () => (mode === "artists" ? artists : albums),
-    [mode, artists, albums]
-  );
-
-  const go = useCallback(
-    (row: Row) => {
-      if (row.type === "artist") router.push(`/artist/${encodeURIComponent(row.id)}`);
-      else router.push(`/album/${encodeURIComponent(row.id)}`);
-      setOpen(false);
-    },
-    [router]
-  );
-
-  function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Escape") {
-      setOpen(false);
-      setSelIdx(-1);
+    setActive(-1);
+    if (term.length < 2) {
+      setHits([]);
+      setState("idle");
       return;
     }
-    if (!open || display.length === 0) return;
+    const control = new AbortController();
+    const url = `/api/search?type=${kind}&q=${encodeURIComponent(term)}`;
+    setState("loading");
+    // Well-known names first, then everything MusicBrainz finds
+    const quick = setTimeout(async () => {
+      try {
+        const { items } = await (await fetch(`${url}&known=1`, { signal: control.signal })).json();
+        setHits((now) => (control.signal.aborted ? now : items));
+      } catch {}
+    }, 80);
+    const full = setTimeout(async () => {
+      try {
+        const res = await fetch(url, { signal: control.signal });
+        const { items } = await res.json();
+        setHits(items);
+        setState(res.ok ? "done" : "busy");
+      } catch {
+        if (!control.signal.aborted) setState("busy");
+      }
+    }, 450);
+    return () => {
+      control.abort();
+      clearTimeout(quick);
+      clearTimeout(full);
+    };
+  }, [term, kind, attempt]);
 
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      setSelIdx((i) => (i < 0 ? 0 : Math.min(i + 1, display.length - 1)));
-    }
-    if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setSelIdx((i) => Math.max(i - 1, 0));
-    }
-    if (e.key === "Enter" && selIdx >= 0) {
-      const row = display[selIdx];
-      if (row) go(row);
-    }
-  }
+  const go = (hit: Hit) => {
+    remember(hit.id, hit);
+    setOpen(false);
+    router.push(`/${kind}/${hit.id}`);
+  };
 
-  /* ---------- Render ---------- */
-return (
-  <div ref={boxRef} className="relative z-[60] w-full max-w-2xl mx-auto">
-    <div className="flex flex-col gap-3">
-      {/* Search input */}
-      <div className="relative">
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Escape") return setOpen(false);
+    if (e.key === "Enter") {
+      const hit = hits[Math.max(active, 0)];
+      // While it is still searching, Enter only opens what was chosen or is an exact match
+      if (hit && (active >= 0 || state !== "loading" || plain(hit.title) === plain(term))) go(hit);
+      return;
+    }
+    if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !hits.length) return;
+    e.preventDefault();
+    setOpen(true);
+    setActive((i) => (e.key === "ArrowDown" ? (i + 1) % hits.length : (i <= 0 ? hits.length : i) - 1));
+  };
+
+  const what = kind === "artist" ? "artist" : "album";
+  const message =
+    state === "loading" ? (hits.length ? "Looking for more" : "Searching")
+    : state === "busy" ? "The search is busy right now."
+    : state === "done" && !hits.length ? `No ${what} found for “${term}”.` : "";
+
+  return (
+    <div className="relative text-left" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+      <div className="flex flex-col gap-2 sm:flex-row">
         <input
-          className="
-            input
-            w-full
-            h-12 md:h-11
-            px-4
-            text-base md:text-sm
-          "
-          placeholder={`Search ${mode === "artists" ? "artists" : "albums"}…`}
+          type="search"
           value={q}
-          onChange={(e) => {
-            const v = e.target.value;
-            setQ(v);
-            setSelIdx(-1);
-            debounced(v, mode);
-          }}
-          onFocus={() => {
-            if (display.length) setOpen(true);
-          }}
+          onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+          onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          aria-autocomplete="list"
-          aria-expanded={open}
-          aria-controls="search-list"
+          placeholder={`Name of an ${what}`}
+          aria-label={`Name of an ${what}`}
           role="combobox"
+          aria-expanded={open && hits.length > 0}
+          aria-controls={`${uid}-list`}
+          aria-activedescendant={active >= 0 ? `${uid}-${active}` : undefined}
+          autoComplete="off"
+          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-token bg-transparent px-4 text-base"
         />
+        <div role="group" aria-label="Search for" className="flex gap-2">
+          {KINDS.map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setHits([]); setOpen(true); }} className={`min-h-[44px] flex-1 rounded-xl border px-4 text-sm ${kind === k ? "border-current" : "border-token text-muted"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Segmented toggle */}
-      <div
-        role="tablist"
-        aria-label="Search category"
-        className="
-          flex
-          w-full
-          rounded-xl
-          border border-token
-          bg-[rgba(255,255,255,.04)]
-          p-1
-        "
-      >
-        <button
-          role="tab"
-          aria-selected={mode === "artists"}
-          onClick={() => setMode("artists")}
-          type="button"
-          className={[
-            "flex-1",
-            "min-h-[44px]",
-            "rounded-lg",
-            "text-sm",
-            "font-medium",
-            "transition",
-            mode === "artists"
-              ? "bg-[rgba(124,58,237,.25)] text-white"
-              : "text-muted hover:text-fg",
-          ].join(" ")}
-        >
-          Artists
-        </button>
-
-        <button
-          role="tab"
-          aria-selected={mode === "albums"}
-          onClick={() => setMode("albums")}
-          type="button"
-          className={[
-            "flex-1",
-            "min-h-[44px]",
-            "rounded-lg",
-            "text-sm",
-            "font-medium",
-            "transition",
-            mode === "albums"
-              ? "bg-[rgba(34,211,238,.22)] text-white"
-              : "text-muted hover:text-fg",
-          ].join(" ")}
-        >
-          Albums
-        </button>
+      <div className={open && term.length > 1 ? "absolute inset-x-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-token bg-[#111321] shadow-lg" : "hidden"}>
+        <ul id={`${uid}-list`} role="listbox" aria-label="Results">
+          {hits.map((h, i) => (
+            <li key={h.id} id={`${uid}-${i}`} role="option" aria-selected={i === active}>
+              <MusicLink kind={kind} id={h.id} title={h.title} sub={h.sub} cover={h.cover} className={`flex items-center gap-3 px-3 py-2 hover:bg-white/5 ${i === active ? "bg-white/10" : ""}`}>
+                {h.cover && <Cover id={h.cover} title="" sizes="44px" decorative className="h-11 w-11 shrink-0 rounded" />}
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{h.title}</span>
+                  {h.sub && <span className="block truncate text-xs text-muted">{h.sub}</span>}
+                </span>
+              </MusicLink>
+            </li>
+          ))}
+        </ul>
+        <div role="status" className={message ? "flex items-center justify-between gap-3 px-3 py-3 text-sm text-muted" : ""}>
+          {message}
+          {state === "busy" && <button type="button" className="chip min-h-[44px] px-4" onClick={() => setAttempt((n) => n + 1)}>Try again</button>}
+        </div>
       </div>
     </div>
-
-    {(open || loading) && (
-      <div
-        id="search-list"
-        role="listbox"
-        onMouseDown={(e) => e.preventDefault()}
-        className="
-          search-panel
-          absolute
-          left-0
-          right-0
-          mt-3
-          overflow-hidden
-          rounded-2xl
-          border border-token
-          bg-[#0e1120]
-          shadow-xl
-          z-[999]
-          max-h-[70vh]
-          md:max-h-[420px]
-        "
-      >
-        <div className="px-4 pt-4 text-xs tracking-wide text-muted">
-          {mode === "artists" ? "ARTISTS" : "ALBUMS"}
-        </div>
-
-        <div className="overflow-y-auto p-3">
-          {loading && (
-            <div className="px-3 py-3 text-sm text-muted">
-              Searching…
-            </div>
-          )}
-
-          {!loading && display.length === 0 && (
-            <div className="px-3 py-3 text-sm text-muted">
-              No results.
-            </div>
-          )}
-
-          <div className="flex flex-col gap-2">
-            {display.map((row, i) => {
-              const isActive = i === selIdx;
-
-              return (
-                <button
-                  key={`${row.type}-${row.id}`}
-                  id={`opt-${i}`}
-                  role="option"
-                  aria-selected={isActive}
-                  type="button"
-                  onMouseEnter={() => setSelIdx(i)}
-                  onClick={() => go(row)}
-                  className={[
-                    "flex",
-                    "w-full",
-                    "items-center",
-                    "gap-3",
-                    "rounded-xl",
-                    "px-3",
-                    "py-3",
-                    "text-left",
-                    "transition",
-                    isActive
-                      ? "bg-[rgba(124,58,237,.14)] shadow-[inset_0_0_0_1px_rgba(124,58,237,.25)]"
-                      : "hover:bg-[rgba(124,58,237,.10)]",
-                  ].join(" ")}
-                >
-                  <div
-                    className="shrink-0 overflow-hidden rounded-lg"
-                    style={{ width: 48, height: 48 }}
-                  >
-                    {"image" in row && row.image && (
-                      <img
-                        src={row.image}
-                        alt=""
-                        className="h-full w-full object-cover"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    )}
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">
-                      {row.title}
-                    </div>
-
-                    {"subtitle" in row && row.subtitle && (
-                      <div className="mt-1 truncate text-xs text-muted">
-                        {row.subtitle}
-                      </div>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    )}
-  </div>
-);
+  );
 }

@@ -1,0 +1,9 @@
+const LIVE = "https://artist-explorer-gules.vercel.app";
+
+/** Public address of the site, without a trailing slash. */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === "production" ? LIVE : "http://localhost:3000")
+).replace(/\/$/, "");
+
+/** MusicBrainz and Wikimedia ask apps to say who they are and how to reach them. */
+export const USER_AGENT = `ArtistExplorer/1.0 (${LIVE})`;

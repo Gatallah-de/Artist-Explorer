@@ -1,420 +1,114 @@
-
-// src/app/artist/[id]/page.tsx
-
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { headers } from "next/headers";
 import type { Metadata } from "next";
-import * as React from "react";
-
-import Hero from "@/components/Hero";
+import { notFound, permanentRedirect } from "next/navigation";
+import { Suspense } from "react";
+import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
+import Hero from "@/components/Hero";
+import Loading, { Rows } from "@/components/Loading";
+import MusicLink from "@/components/MusicLink";
+import OldLink from "@/components/OldLink";
+import TryAgain from "@/components/TryAgain";
+import { clock } from "@/lib/format";
+import { isMbid, isSpotifyId } from "@/lib/ids";
+import { inTime, PATIENCE, within } from "@/server/cache";
+import { knownArtist } from "@/server/known";
+import { getArtist, getBio, getSimilar, getTopTracks, type Artist } from "@/server/music";
 
-type Img = {
-  url: string;
-  width?: number;
-  height?: number;
-};
+export const maxDuration = 60;
 
-type Artist = {
-  name: string;
-  genres?: string[];
-  images?: Img[];
-};
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string | string[] }> };
 
-type Album = {
-  ids: { spotify?: string };
-  title: string;
-  year?: number;
-  cover?: string;
-};
-
-type WikiBio = {
-  title: string;
-  extract?: string;
-  content_urls?: {
-    desktop?: {
-      page: string;
-    };
-  };
-};
-
-type Track = {
-  id: string;
-  name: string;
-  duration_ms: number;
-  preview_url?: string;
-  external_url?: string;
-};
-
-type ArtistBundle = {
-  artist: Artist;
-  topAlbums: Album[];
-  topTracks?: Track[];
-  bio?: WikiBio | null;
-};
-
-async function absBase() {
-  const h = await headers();
-
-  const proto = h.get("x-forwarded-proto") ?? "http";
-  const host = h.get("host") ?? "localhost:3000";
-
-  return `${proto}://${host}`;
-}
-
-function msToMin(ms: number) {
-  const m = Math.floor(ms / 60000);
-  const s = Math.floor((ms % 60000) / 1000)
-    .toString()
-    .padStart(2, "0");
-
-  return `${m}:${s}`;
-}
-
-function truncate(text: string | undefined, max = 220) {
-  if (!text) return undefined;
-
-  if (text.length <= max) return text;
-
-  const cut = text.slice(0, max);
-  const lastSpace = cut.lastIndexOf(" ");
-
-  return `${cut.slice(0, lastSpace > 0 ? lastSpace : max)}…`;
-}
-
-function dedupe<T>(arr: T[]) {
-  return Array.from(new Set(arr));
-}
-
-async function getArtistMeta(id: string) {
-  const base = await absBase();
-
-  const r = await fetch(`${base}/api/artist/${id}`, {
-    cache: "no-store",
-  });
-
-  if (!r.ok) {
-    return {
-      title: "Artist Explorer",
-      desc: "Artist details",
-      image: undefined as string | undefined,
-    };
-  }
-
-  const j = (await r.json()) as ArtistBundle;
-
-  const title = j.artist?.name ?? "Artist Explorer";
-
-  const image = j.artist?.images?.[0]?.url;
-
-  const desc =
-    j.bio?.extract ??
-    `Top tracks and albums for ${title}.`;
-
-  return { title, image, desc };
-}
-
-type Param = {
-  id: string;
-};
-
-export async function generateMetadata(
-  { params }: { params: Promise<Param> }
-): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-
-  const m = await getArtistMeta(id);
-
+  if (!isMbid(id)) return { title: "Artist", robots: { index: false } };
+  const artist = await inTime(getArtist(id)).catch(() => null);
+  if (!artist) return { title: knownArtist(id)?.title ?? "Artist" };
+  const cover = artist.albums.at(-1)?.id;
+  const description = `Albums, most played songs and similar artists for ${artist.name}.`;
   return {
-    title: `${m.title} — Artist Explorer`,
-    description: m.desc,
-    openGraph: {
-      title: `${m.title} — Artist Explorer`,
-      description: m.desc,
-      images: m.image ? [{ url: m.image }] : undefined,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${m.title} — Artist Explorer`,
-      description: m.desc,
-      images: m.image ? [m.image] : undefined,
-    },
+    title: artist.name,
+    description,
+    alternates: { canonical: `/artist/${artist.id}` },
+    openGraph: { title: artist.name, description, ...(cover ? { images: [`/cover/${cover}/640.webp`] } : {}) },
   };
 }
 
-async function getArtistBundle(
-  id: string
-): Promise<ArtistBundle> {
-  const base = await absBase();
+export default async function ArtistPage({ params, searchParams }: Props) {
+  const { id } = await params;
+  if (isSpotifyId(id)) return <OldLink kind="artist" id={id} title={String((await searchParams).t ?? "").slice(0, 200)} />;
+  if (!isMbid(id)) notFound();
+  const until = Date.now() + PATIENCE;
+  // These don’t need the artist data, so they start right away
+  getTopTracks(id).catch(() => undefined);
+  getSimilar(id).catch(() => undefined);
+  // A short head start: if the data is quick, the page arrives complete and with the right status code.
+  if ((await within(getArtist(id), 200)) === null) notFound();
+  return (
+    <Suspense fallback={<Loading id={id} known={knownArtist(id)} />}>
+      <ArtistView id={id} until={until} />
+    </Suspense>
+  );
+}
 
-  const res = await fetch(`${base}/api/artist/${id}`, {
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    if (res.status === 404) notFound();
-
-    const msg = await res.text().catch(() => "");
-
-    throw new Error(
-      `Artist fetch failed (${res.status}) ${msg}`.trim()
+async function ArtistView({ id, until }: { id: string; until: number }) {
+  let artist: Artist | null;
+  try {
+    artist = await inTime(getArtist(id), until);
+  } catch {
+    const known = knownArtist(id);
+    return (
+      <div className="space-y-6">
+        {known && <Hero size="lg" align="start" title={known.title} cover={known.cover} />}
+        <TryAgain>This artist didn’t load. The music database is busy right now.</TryAgain>
+      </div>
     );
   }
+  if (!artist) notFound();
+  if (artist.id !== id) permanentRedirect(`/artist/${artist.id}`); // merged in MusicBrainz
 
-  return res.json();
-}
-
-export default async function ArtistPage({
-  params,
-}: {
-  params: Promise<Param>;
-}) {
-  const { id } = await params;
-
-  const {
-    artist,
-    topAlbums,
-    bio,
-    topTracks = [],
-  } = await getArtistBundle(id);
-
-  const heroUrl = artist.images?.[0]?.url;
-
-  const genres = dedupe(artist.genres ?? []).slice(0, 5);
+  const { name, area, begin, end, group, genres } = artist;
+  const list = artist.albums.length ? artist.albums : artist.eps;
+  const cover = knownArtist(id)?.cover ?? list.at(-1)?.id;
+  const facts = [area, begin && `${group ? "formed" : "born"} ${begin}`, end && `${group ? "split up" : "died"} ${end}`].filter(Boolean).join(", ");
 
   return (
     <div className="space-y-8 md:space-y-12 lg:space-y-16">
       <Hero
         size="lg"
         align="start"
-        title={artist.name}
-        subtitle={truncate(bio?.extract ?? "", 240) || ""}
+        title={name}
+        subtitle={facts.charAt(0).toUpperCase() + facts.slice(1)}
         chips={genres}
-        rightSlot={
-          <FavButton
-            kind="artist"
-            id={id}
-            title={artist.name}
-            image={heroUrl}
-          />
-        }
-        {...(heroUrl
-          ? {
-              bg: heroUrl,
-              thumb: heroUrl,
-            }
-          : {})}
+        cover={cover}
+        rightSlot={<FavButton kind="artist" id={id} title={name} cover={cover} />}
       />
 
       <section className="grid items-stretch gap-6 lg:grid-cols-2 lg:gap-8">
-        <article
-          className="card flex h-full min-w-0 flex-col overflow-hidden"
-          aria-labelledby="about-h"
-        >
-          <h2
-            id="about-h"
-            className="px-5 pt-5 text-xl font-semibold sm:px-6 sm:pt-6"
-          >
-            About
-          </h2>
-
-          <div className="min-w-0 px-5 pb-5 sm:px-6 sm:pb-6">
-            {bio?.extract ? (
-              <>
-                <p className="break-words text-[0.95rem] leading-relaxed text-muted">
-                  {bio.extract}
-                </p>
-
-                {bio.content_urls?.desktop?.page && (
-                  <a
-                    href={bio.content_urls.desktop.page}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-4 inline-block text-sm underline underline-offset-4"
-                  >
-                    Read more on Wikipedia →
-                  </a>
-                )}
-              </>
-            ) : (
-              <p className="text-sm text-muted">
-                Biography unavailable.
-              </p>
-            )}
-          </div>
+        <article className="card min-w-0 p-5 sm:p-6" aria-labelledby="about-h">
+          <h2 id="about-h" className="mb-3 text-xl font-semibold">About</h2>
+          <Suspense fallback={<p role="status" className="text-sm text-muted">Loading the text from Wikipedia</p>}>
+            <About name={name} wikidata={artist.wikidata} until={until} />
+          </Suspense>
+          <Suspense><Similar id={id} until={until} /></Suspense>
         </article>
-
-        <article
-          className="card flex h-full min-w-0 flex-col overflow-hidden"
-          aria-labelledby="tracks-h"
-        >
-          <header className="px-5 pt-5 sm:px-6 sm:pt-6">
-            <h2
-              id="tracks-h"
-              className="text-2xl font-semibold"
-            >
-              Top tracks
-            </h2>
-          </header>
-
-          {topTracks.length === 0 ? (
-            <div className="px-5 pb-5 sm:px-6 sm:pb-6">
-              <p className="mt-3 text-sm text-muted">
-                No top tracks available.
-              </p>
-            </div>
-          ) : (
-            <ol
-              className="mt-3 flex-1 divide-y overflow-hidden"
-              style={{
-                borderColor: "var(--card-border)",
-              }}
-            >
-              {topTracks.slice(0, 10).map((track, idx) => {
-                const hasPreview = Boolean(
-                  track.preview_url
-                );
-
-                return (
-                  <li
-                    key={track.id}
-                    className="
-                      flex flex-col gap-3 px-5 py-4
-                      sm:flex-row sm:items-center sm:justify-between
-                      sm:px-6
-                    "
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="w-6 shrink-0 text-right text-xs tabular-nums text-muted">
-                        {idx + 1}
-                      </span>
-
-                      <span
-                        className="min-w-0 flex-1 truncate font-medium"
-                        title={track.name}
-                      >
-                        {track.name}
-                      </span>
-                    </div>
-
-                    <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-shrink-0">
-                      <span className="shrink-0 text-xs tabular-nums text-muted">
-                        {msToMin(track.duration_ms)}
-                      </span>
-
-                      {hasPreview ? (
-                        <audio
-                          controls
-                          preload="none"
-                          src={track.preview_url}
-                          className="min-w-0 flex-1 sm:w-56"
-                        />
-                      ) : track.external_url ? (
-                        <a
-                          href={track.external_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="truncate text-sm underline"
-                        >
-                          Open in Spotify →
-                        </a>
-                      ) : (
-                        <span className="text-xs text-muted">
-                          No preview
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </article>
+        <Suspense fallback={<Rows label="Loading the most played songs" />}><TopTracks id={id} until={until} /></Suspense>
       </section>
 
-      <section
-        aria-labelledby="albums-h"
-        className="space-y-4"
-      >
-        <h2
-          id="albums-h"
-          className="text-2xl font-semibold"
-        >
-          Top albums
-        </h2>
-
-        {topAlbums.length === 0 ? (
-          <p className="text-sm text-muted">
-            No albums found.
-          </p>
+      <section aria-labelledby="albums-h" className="space-y-4">
+        <h2 id="albums-h" className="text-2xl font-semibold">{artist.albums.length || !list.length ? "Albums" : "EPs"}</h2>
+        {list.length === 0 ? (
+          <p className="text-sm text-muted">MusicBrainz lists no albums for {name}.</p>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 lg:gap-6">
-            {topAlbums.map((album) => {
-              const spotifyId = album.ids.spotify;
-
-              const key =
-                spotifyId ??
-                `${album.title}-${album.year ?? ""}`;
-
-              const content = (
-                <div
-                  className="
-                    group overflow-hidden rounded-2xl
-                    border border-token
-                    bg-[#111321]/80 backdrop-blur-sm
-                    transition-transform duration-200
-                    hover:-translate-y-1
-                  "
-                >
-                  <div className="relative aspect-square overflow-hidden">
-                    {album.cover ? (
-                      <img
-                        src={album.cover}
-                        alt={`${album.title} album cover`}
-                        className="
-                          h-full w-full object-cover
-                          transition-transform duration-300
-                          group-hover:scale-105
-                        "
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="absolute inset-0 bg-white/5" />
-                    )}
-                  </div>
-
-                  <div className="min-h-[84px] p-3">
-                    <div
-                      className="line-clamp-2 font-medium"
-                      title={album.title}
-                    >
-                      {album.title}
-                    </div>
-
-                    {album.year && (
-                      <div className="mt-1 text-xs text-muted">
-                        {album.year}
-                      </div>
-                    )}
-                  </div>
+            {[...list].reverse().map((a) => (
+              <MusicLink key={a.id} kind="album" id={a.id} title={a.title} sub={[name, a.year].join(", ")} cover={a.id} className="overflow-hidden rounded-2xl border border-token bg-[#111321]">
+                <Cover id={a.id} title={a.title} sizes="(min-width:1024px) 220px, (min-width:640px) 33vw, 50vw" className="aspect-square w-full" />
+                <div className="min-h-[84px] p-3">
+                  <div className="line-clamp-2 font-medium" title={a.title}>{a.title}</div>
+                  <div className="mt-1 text-xs text-muted">{a.year}</div>
                 </div>
-              );
-
-              return spotifyId ? (
-                <Link
-                  key={key}
-                  href={`/album/${spotifyId}`}
-                  aria-label={`Open album ${album.title}`}
-                >
-                  {content}
-                </Link>
-              ) : (
-                <div key={key} className="opacity-70">
-                  {content}
-                </div>
-              );
-            })}
+              </MusicLink>
+            ))}
           </div>
         )}
       </section>
@@ -422,3 +116,60 @@ export default async function ArtistPage({
   );
 }
 
+async function About({ name, wikidata, until }: { name: string; wikidata?: string | undefined; until: number }) {
+  let bio;
+  try {
+    bio = wikidata ? await inTime(getBio(wikidata), until) : null;
+  } catch {
+    return <TryAgain>The text from Wikipedia didn’t load.</TryAgain>;
+  }
+  if (!bio) return <p className="text-sm text-muted">There is no Wikipedia article about {name}.</p>;
+  return (
+    <>
+      <p className="break-words text-[0.95rem] leading-relaxed text-muted">{bio.text}</p>
+      <p className="mt-3 text-sm text-muted">
+        From <a href={bio.url} className="underline underline-offset-4">Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" className="underline underline-offset-4">CC BY-SA</a>
+      </p>
+    </>
+  );
+}
+
+async function Similar({ id, until }: { id: string; until: number }) {
+  const artists = await inTime(getSimilar(id), until).catch(() => []);
+  if (!artists.length) return null;
+  return (
+    <>
+      <h2 className="mb-3 mt-8 text-xl font-semibold">Similar artists</h2>
+      <ul className="flex flex-wrap gap-2">
+        {artists.map((a) => <li key={a.id}><MusicLink kind="artist" id={a.id} title={a.name} className="chip">{a.name}</MusicLink></li>)}
+      </ul>
+    </>
+  );
+}
+
+async function TopTracks({ id, until }: { id: string; until: number }) {
+  const tracks = await inTime(getTopTracks(id), until).catch(() => null);
+  return (
+    <article className="card min-w-0 p-5 sm:p-6" aria-labelledby="tracks-h">
+      <h2 id="tracks-h" className="mb-2 text-xl font-semibold">Most played songs</h2>
+      {!tracks ? (
+        <TryAgain>The songs didn’t load.</TryAgain>
+      ) : tracks.length === 0 ? (
+        <p className="text-sm text-muted">No plays on ListenBrainz yet.</p>
+      ) : (
+        <ol className="divide-y divide-white/5">
+          {tracks.map((t, i) => (
+            <li key={t.id} className="flex items-center gap-3 py-3">
+              <span className="w-6 shrink-0 text-right text-xs tabular-nums text-muted">{i + 1}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium" title={t.title}>{t.title}</span>
+                {t.album && <span className="block truncate text-xs text-muted">{t.album}</span>}
+              </span>
+              <span className="shrink-0 text-xs tabular-nums text-muted">{clock(t.ms)}</span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </article>
+  );
+}

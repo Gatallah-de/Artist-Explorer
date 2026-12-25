@@ -1,28 +1,8 @@
-// src/app/sitemap.ts
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
+import { knownIds } from "@/server/known";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const now = new Date().toISOString();
-
-  return [
-    {
-      url: `${base}/`,
-      lastModified: now,
-      changeFrequency: "weekly",
-      priority: 1.0,
-    },
-    {
-      url: `${base}/about`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.5,
-    },
-    {
-      url: `${base}/favorites`,
-      lastModified: now,
-      changeFrequency: "monthly",
-      priority: 0.4,
-    },
-  ];
+  const { artists, albums } = knownIds();
+  return ["/", "/about", ...artists.map((id) => `/artist/${id}`), ...albums.map((id) => `/album/${id}`)].map((path) => ({ url: SITE_URL + path }));
 }
