@@ -1,0 +1,192 @@
+# The line about a person for the record of the day, written by hand: album | artist | line.
+# scripts/build-days.mjs checks it against the credits. The person in [ ] has to play or sing on this
+# album and on every album in “ ”. [Questlove=?uestlove] if the credits write the name differently.
+Random Access Memories | Daft Punk | [Nile Rodgers] plays guitar here. You may know that guitar from “Let’s Dance” by David Bowie.
+Brothers in Arms | Dire Straits | [Omar Hakim] plays drums here, and 28 years later on “Random Access Memories” by Daft Punk.
+Plastic Beach | Gorillaz | [Mick Jones] plays guitar here, and also on “London Calling” by The Clash.
+London Calling | The Clash | [Mick Jones] also plays guitar on “Plastic Beach” by Gorillaz.
+Humanz | Gorillaz | [Noel Gallagher] sings here, with Damon Albarn of Blur, once the great rivals of Oasis.
+Demon Days | Gorillaz | [MF DOOM] can be heard here, and on “Madvillainy”.
+2001 | Dr. Dre | [Eminem] can be heard here, a year before “The Marshall Mathers LP”.
+To Pimp a Butterfly | Kendrick Lamar | [Thundercat] plays bass here, and also on “Cracker Island” by Gorillaz.
+DAMN. | Kendrick Lamar | [Thundercat] plays bass here, and also on “CHROMAKOPIA” by Tyler, The Creator.
+Flower Boy | Tyler, The Creator | [Pharrell Williams] can be heard here, and on “Random Access Memories” by Daft Punk.
+Mr. Morale & the Big Steppers | Kendrick Lamar | One of the voices here is [Beth Gibbons]. You may know it from “Dummy” by Portishead.
+Dummy | Portishead | The singer, [Beth Gibbons], can also be heard on “Mr. Morale & the Big Steppers” by Kendrick Lamar.
+Hollywood’s Bleeding | Post Malone | Yes, that really is [Ozzy Osbourne]. You may know the voice from “Paranoid” by Black Sabbath.
+Paranoid | Black Sabbath | [Ozzy Osbourne] also sings on “Hollywood’s Bleeding” by Post Malone, 49 years later.
+My Beautiful Dark Twisted Fantasy | Kanye West | [Elton John] plays piano here, and also on “MONTERO” by Lil Nas X.
+MONTERO | Lil Nas X | [Elton John] plays piano here, and also on “My Beautiful Dark Twisted Fantasy” by Kanye West.
+Graduation | Kanye West | [Chris Martin] of Coldplay sings here, and plays piano on “Memories…Do Not Open” by The Chainsmokers.
+Dua Lipa | Dua Lipa | [Chris Martin] of Coldplay sings and plays piano here.
+Stankonia | OutKast | [Killer Mike] can be heard here, 20 years before “RTJ4” by Run the Jewels.
+Speakerboxxx / The Love Below | OutKast | [Norah Jones] sings here, and also on “In Your Honor” by Foo Fighters.
+In Your Honor | Foo Fighters | [Norah Jones] plays piano and sings here. You also hear that voice on “Speakerboxxx / The Love Below” by OutKast.
+Thriller | Michael Jackson | [Jeff Porcaro] plays drums here, and also on “The Wall” by Pink Floyd.
+Toto IV | Toto | The drummer, [Jeff Porcaro], also plays on “Thriller” by Michael Jackson.
+The Wall | Pink Floyd | [Bruce Johnston] of The Beach Boys sings here, and 43 years later on “Dawn FM” by The Weeknd.
+Dawn FM | The Weeknd | [Bruce Johnston] of The Beach Boys sings here, and also on “The Wall” by Pink Floyd.
+The Dark Side of the Moon | Pink Floyd | [Doris Troy] sings here, and also on “Let It Bleed” by The Rolling Stones.
+Nevermind | Nirvana | The drummer, [Dave Grohl], also plays on “Songs for the Deaf” by Queens of the Stone Age.
+In Utero | Nirvana | The drummer, [Dave Grohl], also plays on “With Teeth” by Nine Inch Nails.
+Bleach | Nirvana | The bass player, [Krist Novoselic], also plays accordion on “Wasting Light” by Foo Fighters.
+Wasting Light | Foo Fighters | [Krist Novoselic] plays accordion and bass here, 20 years after “Nevermind” by Nirvana.
+Songs for the Deaf | Queens of the Stone Age | [Dave Grohl] plays drums here. You may know the drumming from “Nevermind” by Nirvana.
+With Teeth | Nine Inch Nails | [Dave Grohl] plays drums here, and also on “Songs for the Deaf” by Queens of the Stone Age.
+Tenacious D | Tenacious D | [Dave Grohl] plays drums here, and also on “Nevermind” by Nirvana.
+The Marshall Mathers LP | Eminem | The voice in the song Stan is [Dido], who also sings on “Desire, I Want to Turn Into You” by Caroline Polachek.
+Desire, I Want to Turn Into You | Caroline Polachek | [Dido] sings here, 23 years after “The Marshall Mathers LP” by Eminem.
+Man on the Moon: The End of Day | Kid Cudi | [Ben Goldwasser] of MGMT can be heard here, and on “Little Dark Age”.
+Little Dark Age | MGMT | [Andrew VanWyngarden] can also be heard on “Man on the Moon: The End of Day” by Kid Cudi.
+Man on the Moon II: The Legend of Mr. Rager | Kid Cudi | [CeeLo Green] can be heard here, and on “Stankonia” by OutKast.
+Future Nostalgia | Dua Lipa | [Chad Smith] plays drums here, and also on “Blood Sugar Sex Magik” by Red Hot Chili Peppers.
+Radical Optimism | Dua Lipa | [Kevin Parker], the man behind Tame Impala, plays bass here.
+Currents | Tame Impala | [Kevin Parker] also plays bass on “Radical Optimism” by Dua Lipa.
+OK Computer | Radiohead | [Jonny Greenwood] also plays harmonica on “Terror Twilight” by Pavement.
+Pablo Honey | Radiohead | [Thom Yorke] also sings on “Stories From the City, Stories From the Sea” by PJ Harvey.
+The Bends | Radiohead | [Thom Yorke] also sings on “Cosmogramma” by Flying Lotus.
+Kid A | Radiohead | [Stan Harrison] plays saxophone here, 17 years after “Let’s Dance” by David Bowie.
+A Moon Shaped Pool | Radiohead | [Clive Deamer] plays drums here, and also on “Dummy” by Portishead.
+Let’s Dance | David Bowie | [Stan Harrison] plays saxophone here, and also on “Kid A” by Radiohead.
+MAYHEM | Lady Gaga | [Bruno Mars] plays guitar here, and drums on “No.6 Collaborations Project” by Ed Sheeran.
+Born This Way | Lady Gaga | [Clarence Clemons] plays saxophone here, and also on “Born in the U.S.A.” by Bruce Springsteen.
+Born in the U.S.A. | Bruce Springsteen | [Clarence Clemons] plays saxophone here, and also on “Born This Way” by Lady Gaga.
+A Night at the Opera | Queen | [Brian May] also plays guitar on “Born This Way” by Lady Gaga.
+Rumours | Fleetwood Mac | [Stevie Nicks] also sings on “Cracker Island” by Gorillaz.
+Tango in the Night | Fleetwood Mac | The drummer, [Mick Fleetwood], also plays on “Safe Trip Home” by Dido.
+Lust for Life | Lana Del Rey | [Stevie Nicks] sings here, 40 years after “Rumours” by Fleetwood Mac.
+If I Can’t Have Love, I Want Power | Halsey | [Lindsey Buckingham] plays guitar here, and also on “Rumours” by Fleetwood Mac.
+Norman Fucking Rockwell! | Lana Del Rey | [Bud Gaugh] plays drums here, and also on “Sublime” by Sublime.
+Sublime | Sublime | The drummer, [Bud Gaugh], also plays on “Norman Fucking Rockwell!” by Lana Del Rey.
+AM | Arctic Monkeys | [Josh Homme] of Queens of the Stone Age sings here, and plays guitar and drums on “Joanne” by Lady Gaga.
+POST HUMAN: SURVIVAL HORROR | Bring Me the Horizon | [Amy Lee] sings here. You may know the voice from “Fallen” by Evanescence.
+Fallen | Evanescence | [Josh Freese] plays drums here, and also on “Teenage Dream” by Katy Perry.
+beerbongs & bentleys | Post Malone | [Tommy Lee] of Mötley Crüe plays drums here.
+Metallica | Metallica | The bass player, [Jason Newsted], also plays theremin on “Psyence Fiction” by UNKLE.
+Reload | Metallica | [Marianne Faithfull] sings here.
+Definitely Maybe | Oasis | [Noel Gallagher] also sings on “Surrender” by The Chemical Brothers.
+(What’s the Story) Morning Glory? | Oasis | [Noel Gallagher] also plays guitar on “A Head Full of Dreams” by Coldplay.
+A Head Full of Dreams | Coldplay | [Noel Gallagher] of Oasis plays guitar here.
+Sgt. Pepper’s Lonely Hearts Club Band | The Beatles | [George Harrison] also plays and sings on “Full Moon Fever” by Tom Petty.
+Rubber Soul | The Beatles | [Ringo Starr] also plays drums on “Wildflowers” by Tom Petty.
+The Beatles | The Beatles | The guitar and the tapping foot of [Paul McCartney] in Blackbird are also on “COWBOY CARTER” by Beyoncé.
+Let It Be | The Beatles | [Billy Preston] plays organ here, and also on “Sticky Fingers” by The Rolling Stones.
+All Things Must Pass | George Harrison | [Eric Clapton] plays guitar here, and also on “The Beatles” by The Beatles.
+÷ | Ed Sheeran | [Eric Clapton] plays guitar here, 49 years after “The Beatles” by The Beatles.
+Appetite for Destruction | Guns N’ Roses | The bass player, [Duff McKagan], also plays on “Patient Number 9” by Ozzy Osbourne.
+Use Your Illusion I | Guns N’ Roses | [Slash] also plays guitar on “Ordinary Man” by Ozzy Osbourne.
+Elephant | The White Stripes | [Jack White] also plays bass on “Lemonade” by Beyoncé.
+Songs From the Big Chair | Tears for Fears | [Will Gregory] plays saxophone here, years before Goldfrapp.
+Third | Portishead | [Will Gregory] of Goldfrapp plays saxophone here, and also on “Songs From the Big Chair” by Tears for Fears.
+Heligoland | Massive Attack | [Adrian Utley] of Portishead plays guitar here.
+Mezzanine | Massive Attack | [Elizabeth Fraser] of Cocteau Twins sings here.
+Rage Against the Machine | Rage Against the Machine | [Tom Morello] also plays guitar on “Rush!” by Måneskin.
+The Battle of Los Angeles | Rage Against the Machine | [Zack de la Rocha] can also be heard on “Run the Jewels 2” by Run the Jewels.
+Rush! | Måneskin | [Tom Morello] plays guitar here, 31 years after “Rage Against the Machine” by Rage Against the Machine.
+Gorillaz | Gorillaz | [Tina Weymouth] sings here, and plays bass on “Remain in Light” by Talking Heads.
+Talking Heads: 77 | Talking Heads | The bass player, [Tina Weymouth], also sings on “Gorillaz” by Gorillaz.
+Remain in Light | Talking Heads | [Adrian Belew] plays guitar here, and 14 years later on “The Downward Spiral” by Nine Inch Nails.
+The Downward Spiral | Nine Inch Nails | [Adrian Belew] plays guitar here, and also on “Remain in Light” by Talking Heads.
+[Led Zeppelin IV] | Led Zeppelin | [John Paul Jones] also plays piano and mandolin on “In Your Honor” by Foo Fighters.
+Led Zeppelin II | Led Zeppelin | The drummer, [John Bonham], also plays on “Back to the Egg” by Wings.
+Viva la Vida or Death and All His Friends | Coldplay | [Brian Eno] plays synthesizer here, 31 years after “Heroes” by David Bowie.
+X&Y | Coldplay | [Brian Eno] plays synthesizer here, and bass on “Remain in Light” by Talking Heads.
+The Joshua Tree | U2 | [Brian Eno] plays keyboards here, and also on “Viva la Vida or Death and All His Friends” by Coldplay.
+Blur | Blur | The singer, [Damon Albarn], is also the voice of Gorillaz.
+Bad | Michael Jackson | [Stevie Wonder] sings here, and plays harmonica on “Uptown Special” by Mark Ronson.
+ASTROWORLD | Travis Scott | [Stevie Wonder] plays harmonica here, and also sings on “Bad” by Michael Jackson.
+Songs in the Key of Life | Stevie Wonder | [Herbie Hancock] plays keyboards here, and 38 years later on “You’re Dead!” by Flying Lotus.
+Blood Sugar Sex Magik | Red Hot Chili Peppers | The bass player, [Flea], also plays on “Jagged Little Pill” by Alanis Morissette.
+Jagged Little Pill | Alanis Morissette | The bass in You Oughta Know is by [Flea]. You may know it from “Blood Sugar Sex Magik” by Red Hot Chili Peppers.
+Manic | Halsey | [Alanis Morissette] sings here. You may know the voice from “Jagged Little Pill”.
+Superunknown | Soundgarden | The drummer, [Matt Cameron], also plays on “Lightning Bolt” by Pearl Jam.
+Ten | Pearl Jam | [Eddie Vedder] also sings on “The Lockdown Sessions” by Elton John.
+The Life of Pablo | Kanye West | [Greg Phillinganes] plays keyboards here, 34 years after “Thriller” by Michael Jackson.
+25 | Adele | [Greg Phillinganes] plays piano here, and synthesizer on “Thriller” by Michael Jackson.
+Slippery When Wet | Bon Jovi | [Richie Sambora] also plays guitar on “Rockstar” by Dolly Parton.
+Out of Time | R.E.M. | [Peter Buck] also plays guitar on “The King Is Dead” by The Decemberists.
+Siamese Dream | Smashing Pumpkins | [Mike Mills] plays piano here, and also bass on “Out of Time” by R.E.M.
+Mellon Collie and the Infinite Sadness | The Smashing Pumpkins | [Greg Leisz] plays pedal steel guitar here, and also on “Random Access Memories” by Daft Punk.
+Synchronicity | The Police | [Sting] also sings on “Monkey Business” by The Black Eyed Peas.
+V | Maroon 5 | [Gwen Stefani] sings here. You may know the voice from “Tragic Kingdom” by No Doubt.
+Hotel California | Eagles | [Don Henley] also sings on “American IV: The Man Comes Around” by Johnny Cash.
+American IV: The Man Comes Around | Johnny Cash | [Don Henley] sings here. You may know the voice from “Hotel California” by the Eagles.
+Is This It | The Strokes | [Julian Casablancas] also sings on “Random Access Memories” by Daft Punk.
+Room on Fire | The Strokes | The drummer, [Fabrizio Moretti], also plays on “Warrior” by Ke$ha.
+1000 Forms of Fear | Sia | [Nick Valensi] of The Strokes plays guitar here.
+MAP OF THE SOUL : 7 | BTS | [Sia] sings here, and also on “Nothing but the Beat” by David Guetta.
+Kind of Blue | Miles Davis | [John Coltrane] plays tenor saxophone here, two years before “My Favorite Things”.
+Lungs | Florence + the Machine | [Florence Welch] also sings on “THE TORTURED POETS DEPARTMENT” by Taylor Swift.
+THE TORTURED POETS DEPARTMENT | Taylor Swift | [Florence Welch] sings here. You may know the voice from “Lungs” by Florence + the Machine.
+Red | Taylor Swift | [Bill Rieflin] plays drums here, and also on “The Fragile” by Nine Inch Nails.
+The Fragile | Nine Inch Nails | [Bill Rieflin] plays drums here, and also on “Red” by Taylor Swift.
+evermore | Taylor Swift | [Justin Vernon] of Bon Iver sings here, and also on “My Beautiful Dark Twisted Fantasy” by Kanye West.
+Lover | Taylor Swift | [Brendon Urie] sings here. You may know the voice from “A Fever You Can’t Sweat Out” by Panic! at the Disco.
+Midnights | Taylor Swift | [Lana Del Rey] sings here, and also on “Starboy” by The Weeknd.
+Starboy | The Weeknd | [Peter Svensson] plays guitar here, and also on “First Band on the Moon” by The Cardigans.
+GUTS | Olivia Rodrigo | [St. Vincent] plays guitar here, and also on “Lover” by Taylor Swift.
+True | Avicii | [Nile Rodgers] plays guitar here, 30 years after “Let’s Dance” by David Bowie.
+Stories | Avicii | [Brandon Flowers] of The Killers sings here.
+Hot Fuss | The Killers | [Brandon Flowers] also sings on “Stories” by Avicii.
+Dire Straits | Dire Straits | [Mark Knopfler] also plays guitar on “Wonderful Wonderful” by The Killers.
+Urban Hymns | The Verve | [Simon Tong] also plays guitar on “Plastic Beach” by Gorillaz.
+Who’s Next | The Who | [Nicky Hopkins] plays piano here, and also on “Let It Bleed” by The Rolling Stones.
+CRASH | Charli XCX | [George Daniel] of The 1975 plays drums here.
+Mezmerize | System of a Down | [Serj Tankian] also sings on the soundtrack of Game of Thrones.
+System of a Down | System of a Down | [Daron Malakian] also plays guitar on “The Hunting Party” by Linkin Park.
+Out of the Blue | Electric Light Orchestra | [Jeff Lynne] also plays on “Full Moon Fever” by Tom Petty.
+Transatlanticism | Death Cab for Cutie | The singer, [Benjamin Gibbard], is also the voice on “Give Up” by The Postal Service.
+Give Up | The Postal Service | The singer, [Benjamin Gibbard], is also the voice on “Transatlanticism” by Death Cab for Cutie.
+Disintegration | The Cure | [Robert Smith] also plays on “Song Machine, Season One: Strange Timez” by Gorillaz.
+Closer | Joy Division | [Peter Hook] also plays bass on “Song Machine, Season One: Strange Timez” by Gorillaz.
+Unknown Pleasures | Joy Division | [Bernard Sumner] also sings on “Surrender” by The Chemical Brothers.
+The Doors | The Doors | [Ray Manzarek] can also be heard on “Bangarang” by Skrillex.
+L.A. Woman | The Doors | [Robby Krieger] can also be heard on “Bangarang” by Skrillex.
+Blonde | Frank Ocean | [James Blake] plays keyboards here, and piano on “Lemonade” by Beyoncé.
+Yeezus | Kanye West | [Frank Ocean] sings here, and plays keyboards on “Doris” by Earl Sweatshirt.
+The Smiths | The Smiths | [Johnny Marr] also plays guitar on “We Will Always Love You” by The Avalanches.
+One of the Boys | Katy Perry | [Dave Stewart] of Eurythmics plays guitar here.
+Harry’s House | Harry Styles | [John Mayer] plays guitar here, and also on “PRISM” by Katy Perry.
+Hunky Dory | David Bowie | [Rick Wakeman] plays piano here, and keyboards on “Ozzmosis” by Ozzy Osbourne.
+Young Americans | David Bowie | [John Lennon] sings here, six years after “Abbey Road” by The Beatles.
+Low | David Bowie | [Iggy Pop] sings here, and can also be heard on “Relationship of Command” by At the Drive‐In.
+“Heroes” | David Bowie | [Robert Fripp] of King Crimson plays guitar here.
+Scary Monsters… and Super Creeps | David Bowie | [Pete Townshend] plays guitar here, and also on “Who’s Next” by The Who.
+Heathen | David Bowie | [Pete Townshend] of The Who plays guitar here, 22 years after “Scary Monsters… and Super Creeps”.
+Station to Station | David Bowie | [Roy Bittan] plays piano here, and also on “Born in the U.S.A.” by Bruce Springsteen.
+Aladdin Sane | David Bowie | [Mike Garson] plays piano here, and 26 years later on “The Fragile” by Nine Inch Nails.
+Lodger | David Bowie | [Adrian Belew] plays guitar here, a year before “Remain in Light” by Talking Heads.
+The Next Day | David Bowie | [Tony Levin] plays bass here, and also on “So” by Peter Gabriel.
+The Buddha of Suburbia | David Bowie | [Lenny Kravitz] plays guitar here, and also on “Michael” by Michael Jackson.
+Transformer | Lou Reed | [David Bowie] sings here, and also on “Without You I’m Nothing” by Placebo.
+Without You I’m Nothing | Placebo | [David Bowie] sings here, and also on “Transformer” by Lou Reed.
+Pet Sounds | The Beach Boys | [Jim Horn] plays saxophone here, and 16 years later the recorder on “Toto IV” by Toto.
+Vampire Weekend | Vampire Weekend | [Rostam] also plays guitar on “Women in Music, Pt. III” by HAIM.
+Lateralus | Tool | [Maynard James Keenan] also sings on “White Pony” by Deftones.
+Fear Inoculum | Tool | [Maynard James Keenan] can also be heard on “Rage Against the Machine” by Rage Against the Machine.
+White Pony | Deftones | [Maynard James Keenan] sings here, and also on “Lateralus” by Tool.
+Bridge Over Troubled Water | Simon and Garfunkel | [Paul Simon] also sings on “Possibilities” by Herbie Hancock.
+Post | Björk | [Tricky] plays keyboards here, and can also be heard on “We Will Always Love You” by The Avalanches.
+Medúlla | Björk | [Mike Patton] of Faith No More is one of the voices here.
+Homogenic | Björk | [Wilfred Gibson] plays violin here, 24 years after “On the Third Day” by Electric Light Orchestra.
+Slipknot | Slipknot | [Corey Taylor] also sings on “Worlds Collide” by Apocalyptica.
+In the Aeroplane Over the Sea | Neutral Milk Hotel | The drummer, [Jeremy Barnes], also plays accordion on “Gulag Orkestar” by Beirut.
+Enter the Wu‐Tang (36 Chambers) | Wu‐Tang Clan | [Ghostface Killah] can also be heard on “Mr. Morale & the Big Steppers” by Kendrick Lamar.
+Camp | Childish Gambino | [Questlove=?uestlove] of The Roots plays drums here.
+Junk | M83 | [Beck] sings here, and plays harmonica on “10 000 Hz Legend” by Air.
+Bon Iver, Bon Iver | Bon Iver | [Colin Stetson] plays saxophone here, and also on “IV” by BADBADNOTGOOD.
+SABLE, fABLE | Bon Iver | [Danielle Haim] of HAIM sings here.
+Lullabies to Paralyze | Queens of the Stone Age | [Billy Gibbons] of ZZ Top plays guitar and sings here.
+Rated R | Queens of the Stone Age | [Rob Halford] sings here, and also on “British Steel” by Judas Priest.
+…Like Clockwork | Queens of the Stone Age | [Trent Reznor] sings here, and also on “Pretty Hate Machine” by Nine Inch Nails.
+Pretty Hate Machine | Nine Inch Nails | [Trent Reznor] also sings on “…Like Clockwork” by Queens of the Stone Age.
+LP! | JPEGMAFIA | [Kimbra] sings here. You may know the voice from “Making Mirrors” by Gotye.
+Reign in Blood | Slayer | [Kerry King] also plays guitar on “Licensed to Ill” by Beastie Boys.
+Punisher | Phoebe Bridgers | [Nick Zinner] plays guitar here, and also on “Fever to Tell” by Yeah Yeah Yeahs.
+Merriweather Post Pavilion | Animal Collective | [Panda Bear] also sings on “Random Access Memories” by Daft Punk.
+Yankee Hotel Foxtrot | Wilco | The drummer, [Glenn Kotche], also plays on “THE TORTURED POETS DEPARTMENT” by Taylor Swift.
+High Violet | The National | The drummer, [Bryan Devendorf], also plays on “evermore” by Taylor Swift.
+Boxer | The National | [Sufjan Stevens] plays piano here.
+worm food | Cavetown | [Vic Fuentes] sings here, and also on “Collide With the Sky” by Pierce the Veil.
+In Colour | Jamie xx | [Romy] of The xx sings here, and plays guitar on “Take Care” by Drake.
+Ill Communication | Beastie Boys | [Q‐Tip] can be heard here, and 26 years later on “Music to Be Murdered By” by Eminem.
