@@ -24,7 +24,8 @@ async function fromArchive(id: string, sizes: number[], ms: number): Promise<Buf
 const shrink = (picture: Buffer, width: Width) =>
   sharp(picture).resize(width, width, { fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
 
-const sourcesFor = (width: Width) => (width === 640 ? [1200, 500, 250] : [500, 250]);
+const SOURCES: Record<Width, number[]> = { 160: [250, 500], 320: [500, 250], 640: [1200, 500, 250] };
+const sourcesFor = (width: Width) => SOURCES[width];
 
 // Pictures we are making stored covers from. All widths of a cover share one, so it is fetched once.
 const originals = new Map<string, Promise<Buffer>>();

@@ -5,16 +5,17 @@ import { useKept } from "@/lib/motion";
 import { usePlayer } from "@/lib/player";
 import Cover from "./Cover";
 import MusicLink from "./MusicLink";
-import Paint, { WithColours } from "./Paint";
+import Paint, { useColours } from "./Paint";
 import Record from "./Record";
 import Stripes, { type Item } from "./Stripes";
 
-type Props = { items: Item[]; first?: string | undefined; colours: Palettes; later: Promise<Palettes>; years: string; children: ReactNode };
+type Props = { items: Item[]; first?: string | undefined; colours: Palettes; /** One by one, as they arrive */ later: Promise<Palettes>[]; years: string; children: ReactNode };
 
 /** Top of the artist page: text, the chosen cover, and all records as stripes. */
 export default function ArtistRecords({ items, first, colours, later, years, children }: Props) {
   const [on, setOn] = useKept("open", items.find((r) => r.id === first)?.id ?? items.at(-1)?.id ?? "");
   const now = items.find((r) => r.id === on);
+  const all = useColours(colours, later);
 
   // A song from the list below opens its record, so its vinyl can be seen turning
   const { song } = usePlayer();
@@ -26,7 +27,7 @@ export default function ArtistRecords({ items, first, colours, later, years, chi
   });
   return (
     <>
-      <WithColours now={colours} later={later}>{(all) => <Paint palette={all[now?.id ?? ""]} />}</WithColours>
+      <Paint palette={all[now?.id ?? ""]} />
       <div className="wrap hero">
         <div className="say">{children}</div>
         {now && (
@@ -37,7 +38,7 @@ export default function ArtistRecords({ items, first, colours, later, years, chi
       </div>
       {now && (
         <>
-          <WithColours now={colours} later={later}>{(all) => <Stripes items={items} on={on} onPick={setOn} colours={all} label="Albums, oldest first" />}</WithColours>
+          <Stripes items={items} on={on} onPick={setOn} colours={all} label="Albums, oldest first" />
           <p className="wrap caption"><b aria-live="polite">{now.title}, {now.sub?.split(", ").at(-1)}</b> <span>{years}</span></p>
         </>
       )}

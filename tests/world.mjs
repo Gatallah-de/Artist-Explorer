@@ -19,6 +19,11 @@ export const PEOPLE = {
   designer: [id(14), "Mia Frost"], lawyer: [id(15), "Harbour Records Ltd."],
 };
 
+/** Artists with this many records, for the row of stripes. */
+export const ROWS = [2, 3, 10, 40].map((count) => ({ count, by: id(200 + count) }));
+/** An artist with one cover that takes long. */
+export const LATE = id(300);
+
 const TRACKS = ["Ferry Song", "Lamplight", "Fog", "Last Boat Home"];
 /** Oldest first. `plays` runs the other way, so the two orders can't be mixed up. */
 export const ALBUMS = [
@@ -26,6 +31,8 @@ export const ALBUMS = [
   ...Array.from({ length: 13 }, (_, i) => ({ id: id(102 + i), by: ARTIST.id, title: `Harbour Tapes ${i + 1}`, date: `${1992 + i}-05-01`, plays: 1000 - i * 10, tracks: ["One", "Two", "Three"] })),
   { id: id(120), by: ARTIST.id, title: "Live at the Pier", date: "2006-01-01", plays: 5000, live: true, tracks: ["One"] },
   { id: id(125), by: IDA, title: "Ida Alone", date: "2001-02-03", plays: 300, tracks: ["Attic"] },
+  ...ROWS.flatMap(({ by, count }) => Array.from({ length: count }, (_, i) => ({ id: id(count * 1000 + i), by, title: `Row ${count} Record ${i + 1}`, date: `${1950 + i + (i % 3 ? 0 : 1)}-0${1 + (i % 9)}-01`, plays: 10, tracks: ["One"] }))),
+  ...Array.from({ length: 4 }, (_, i) => ({ id: id(140 + i), by: LATE, title: `Late ${i + 1}`, date: `${1990 + i}-01-01`, plays: 10, slowCover: i === 1, tracks: ["One"] })),
   { id: id(130), by: NEIGHBOUR.id, title: "Other Rooms", date: "1999-09-09", plays: 700, noCover: true, tracks: ["Hall", "Stairs"] },
 ];
 export const NIGHT_FERRY = ALBUMS[0].id;

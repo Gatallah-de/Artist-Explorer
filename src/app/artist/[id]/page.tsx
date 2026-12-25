@@ -17,7 +17,7 @@ import TryAgain from "@/components/TryAgain";
 import { cleanText, saysYears } from "@/lib/bio";
 import { isMbid, isSpotifyId, plain } from "@/lib/ids";
 import { deadline, inTime, within } from "@/server/cache";
-import { coloursOf, knownColours, tintOf } from "@/server/colours";
+import { coloursEach, coloursOf, knownColours, tintOf } from "@/server/colours";
 import { glimpseOf, knownArtist } from "@/server/known";
 import { getPlayable, songList } from "@/server/spotify";
 import { getArtist, getBio, getSimilar, getTopTracks, type Artist, type Bio as Text, type Release } from "@/server/music";
@@ -89,6 +89,10 @@ async function ArtistView({ id, until, waited }: { id: string; until: number; wa
   const { name, area, begin, end, group, genres } = artist;
   const list = artist.albums.length ? artist.albums : artist.eps;
   const cover = knownArtist(id)?.cover ?? list.at(-1)?.id;
+  // The open record first, then its neighbours: on a small screen those are the ones in sight
+  const ids = list.map((a) => a.id);
+  const open = Math.max(0, ids.indexOf(cover ?? ""));
+  const colours = coloursEach([...ids].sort((a, b) => Math.abs(ids.indexOf(a) - open) - Math.abs(ids.indexOf(b) - open)), until);
   // undefined: didn’t load, null: there is no article
   const bio = (artist.wikidata ? inTime(getBio(artist.wikidata), until) : Promise.resolve(null)).then(
     (found) => found && { ...found, text: cleanText(found.text) }, () => undefined);
@@ -102,7 +106,6 @@ async function ArtistView({ id, until, waited }: { id: string; until: number; wa
     const next = list[i + 1];
     return { id: a.id, title: a.title, sub: `${name}, ${a.year}`, wide: next ? Math.max(0.25, Math.round((years(next) - years(a)) * 100) / 100) : 1 };
   });
-  const ids = list.map((a) => a.id);
   // What isn't there yet gets a place of fixed size, or goes to the end: nothing may push the page around
   const [bioNow, similarNow] = await Promise.all([within(bio, waited ? 0 : 60), within(getSimilar(id), waited ? 0 : 60)]);
   const late = waited || bioNow === undefined;
@@ -111,7 +114,7 @@ async function ArtistView({ id, until, waited }: { id: string; until: number; wa
 
   return (
     <>
-      <ArtistRecords items={items} first={cover} colours={knownColours(ids)} later={coloursOf(ids, until)} years={span}>
+      <ArtistRecords items={items} first={cover} colours={knownColours(ids)} later={colours} years={span}>
         <h1 className="name">{name}</h1>
         <p className={late ? "facts" : undefined}><Suspense fallback={facts()}><Facts bio={bio} life={{ group, begin, end }} facts={facts} /></Suspense></p>
         {late ? (

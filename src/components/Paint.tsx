@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { themeCss, themeOf, type Palette, type Palettes } from "@/lib/colours";
-import { keepPalettes, recolour, rememberedPalettes } from "@/lib/motion";
+import { keepPalettes, recolour, usePalettes } from "@/lib/motion";
 
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -17,23 +17,20 @@ export default function Paint({ palette }: { palette?: Palette | null | undefine
   );
 }
 
-type Props = { now: Palettes; later?: Promise<Palettes> | undefined; children: (colours: Palettes) => ReactNode };
+type Later = Promise<Palettes> | Promise<Palettes>[];
 
-/** Draws with the colours we have, and again when the rest has arrived. */
-export function WithColours({ now, later, children }: Props) {
-  const [rest, setRest] = useState<Palettes>();
-  const [before] = useState(rememberedPalettes);
+/** The colours we have, and again each time more of them arrive. */
+export function useColours(now: Palettes, later: Later): Palettes {
+  const all = usePalettes();
   useEffect(() => {
-    keepPalettes(now);
-    let gone = false;
-    later?.then((all) => {
-      keepPalettes(all);
-      if (!gone) setRest(all);
-    }, () => undefined);
-    return () => { gone = true; };
+    keepPalettes(now, true);
+    for (const some of [later].flat()) some.then((found) => keepPalettes(found), () => undefined);
   }, [now, later]);
-  // What we knew first stays, so a page never changes colour twice
-  return children({ ...rest, ...before, ...now });
+  return { ...all, ...now };
+}
+
+export function WithColours({ now, later, children }: { now: Palettes; later: Later; children: (colours: Palettes) => ReactNode }) {
+  return children(useColours(now, later));
 }
 
 /** Colours of one cover, now or as soon as we have them. */
