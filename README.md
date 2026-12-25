@@ -6,7 +6,13 @@ Look up an artist or album and see who played on it: https://back-cover.vercel.a
 
 An album page lists the tracks and everyone in the credits, from the singer to the person who designed the cover. Click a name to see their other albums. An artist page shows the albums, the most played songs and similar artists. Album and artist pages take their colours from the covers.
 
-Under [Explore](https://back-cover.vercel.app/explore), pick two people or bands and see which albums connect them: who played on the first record, met someone there, and so on. It only uses the lists stored with the site, so it answers right away, but it doesn't know everything.
+Under [Explore](https://back-cover.vercel.app/explore) you can:
+
+- pick two people or bands and see which albums connect them: who played on the first record, met someone there, and so on
+- [search by colour](https://back-cover.vercel.app/explore/colour): pick any colour and see the covers that have the most of it
+- [travel through the years](https://back-cover.vercel.app/explore/years) and see the most played records of each year since 1960
+
+These pages only use the lists stored with the site, so they answer right away, but they don't know everything.
 
 Many songs can be played with Spotify's own player. It loads only after you press play. You can save favourites without an account; they stay in your browser.
 

@@ -6,6 +6,7 @@ import { connect, levelOf, mainRoles, type Graph, type Level } from "../../src/l
 import { numberer } from "../../src/lib/credits";
 import { best } from "../../src/lib/find";
 import { isMbid, isSpotifyId, plain } from "../../src/lib/ids";
+import { distance, hexFrom, roughly, strongest, toHex, toOklch } from "../../src/lib/oklch";
 import { roleNames, shortRoles } from "../../src/lib/roles";
 
 test("a stripe in the colour of the page can still be seen, others keep their colour", () => {
@@ -104,4 +105,27 @@ test("roles count as playing, studio work or design", () => {
 test("a connection names at most three roles, playing and singing first", () => {
   expect(mainRoles(["vocals", "instrument arranger", "composer", "lyricist", "guitar"])).toEqual(["vocals", "guitar", "instrument arranger"]);
   expect(mainRoles(["mastering", "producer"])).toEqual(["producer", "mastering"]);
+});
+
+test("colours keep their value on the way through OKLCH, and none is too strong for a screen", () => {
+  for (const hex of ["#000000", "#ffffff", "#808080", "#ff0000", "#00ff00", "#0000ff", "#653650", "#f08030"]) {
+    const colour = toOklch(hex);
+    expect(toHex(colour)).toBe(hex);
+    expect(colour.c).toBeLessThanOrEqual(strongest(colour.l, colour.h) + 0.003);
+  }
+});
+
+test("colours that look alike are close, and a grey has no hue that counts", () => {
+  const far = (a: string, b: string) => distance(toOklch(a), toOklch(b));
+  expect(far("#d02020", "#d82828")).toBeLessThan(0.03);
+  expect(far("#d02020", "#20a040")).toBeGreaterThan(0.2);
+  expect(far("#808080", "#818080")).toBeLessThan(0.01);
+  expect(distance({ l: 0.5, c: 0.1, h: 359 }, { l: 0.5, c: 0.1, h: 1 })).toBeLessThan(0.01);
+});
+
+test("only whole colours are read from an address", () => {
+  expect(hexFrom("653650")).toBe("#653650");
+  expect(hexFrom("#F08030")).toBe("#f08030");
+  for (const wrong of ["red", "12345", "6536501", undefined, ["653650"]]) expect(hexFrom(wrong)).toBeUndefined();
+  expect(roughly("#fffe03")).toBe("#ffff00");
 });

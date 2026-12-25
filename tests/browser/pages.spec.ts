@@ -62,7 +62,7 @@ test("home: cover and stripes fit into the window of a laptop, with every title"
 test("pages without a cover have the site's own colours, dark on a dark device", async ({ page }) => {
   for (const [colorScheme, theme] of [["light", DAY], ["dark", NIGHT]] as const) {
     await page.emulateMedia({ colorScheme });
-    for (const path of ["/", "/explore", "/about", "/favorites", "/privacy", `/album/${MISSING}`]) {
+    for (const path of ["/", "/explore", "/explore/colour", "/explore/years", "/about", "/favorites", "/privacy", `/album/${MISSING}`]) {
       await page.goto(path);
       await expect(page.locator("body"), path).toHaveCSS("background-color", rgb(theme.bg));
       await expect(page.locator("body"), path).toHaveCSS("color", rgb(theme.ink));
@@ -184,7 +184,7 @@ test("addresses that lead nowhere say so", async ({ page }) => {
 });
 
 test("nothing is wider than the screen", async ({ page }) => {
-  for (const path of ["/", `/artist/${ARTIST.id}`, `/album/${NIGHT_FERRY}`, `/person/${IDA}`, "/favorites", "/explore", "/explore/connected?from=5441c29d-3602-4898-b1a1-b77fa23b8e50&to=561d854a-6a28-4aa7-8c99-323e6ce46c2a", "/about", "/privacy"]) {
+  for (const path of ["/", `/artist/${ARTIST.id}`, `/album/${NIGHT_FERRY}`, `/person/${IDA}`, "/favorites", "/explore", "/explore/colour?c=2040c0", "/explore/years?year=1991", "/explore/connected?from=5441c29d-3602-4898-b1a1-b77fa23b8e50&to=561d854a-6a28-4aa7-8c99-323e6ce46c2a", "/about", "/privacy"]) {
     await page.goto(path);
     await expect(page.getByRole("heading").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
