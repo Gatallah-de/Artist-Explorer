@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as Pointer } from "react";
-import { luminance, type Palette, type Palettes } from "@/lib/colours";
+import { DAY, luminance, NIGHT, themeOf, visibleOn, type Palette, type Palettes } from "@/lib/colours";
 import type { Kind } from "@/lib/ids";
 import { askColours, fetchPicture, keepPalettes, pictureOf, wantColours } from "@/lib/motion";
 import Cover from "./Cover";
@@ -11,11 +11,43 @@ export type Item = { id: string; kind?: Kind; title: string; sub?: string; cover
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const REST = 80; // ms the mouse has to rest on a stripe before it opens
 const GLIDE = 300; // ms the stripes take to their new places
-const EDGE = 12; // px the mouse stays inside the open stripe when the row scrolls
+const EDGE = 12; // px the mouse stays inside the open cover
+const SLIM = 28; // px, the narrowest stripe: --slim in globals.css
 const LONGEST = 150; // ms from the first touch until a stripe opens in its colours, even if its cover isn't there yet
 const AHEAD = 4; // covers that load in advance at the same time
 const MOST = 6; // with those the mouse has passed
 const coverOf = (r: Item) => r.cover ?? (r.kind === "artist" ? undefined : r.id);
+
+const between = (least: number, value: number, most: number) => Math.min(Math.max(value, least), most);
+
+/**
+ * Moves the open cover under the mouse, just far enough. The stripes on its left share the room on the left,
+ * those on its right the room on the right. Where there are none, its own colours fill the gap.
+ * It only sets how the free room is shared, so the row still fits when the window changes its size.
+ */
+function makeRoom(row: HTMLElement, x: number) {
+  const all = [...row.children] as HTMLElement[];
+  const at = all.findIndex((li) => li.dataset.on);
+  const open = all[at];
+  if (!open || row.scrollWidth > row.clientWidth) return; // every stripe is as narrow as it gets, so the cover is under the mouse
+  const [before, after] = [all.slice(0, at), all.slice(at + 1)];
+  const room = row.clientWidth - open.offsetWidth;
+  const under = between(x + EDGE - open.offsetWidth, open.offsetLeft, x - EDGE);
+  const left = between(before.length * SLIM, under, room - after.length * SLIM);
+  if (left === open.offsetLeft) return;
+  const share = (stripes: HTMLElement[], width: number, side: string) => {
+    if (!stripes.length) {
+      if (width > 0) open.dataset.fill = side;
+      open.style.flexGrow = String(width);
+      return;
+    }
+    const wide = stripes.map((li) => Number(li.style.getPropertyValue("--wide")));
+    const sum = wide.reduce((a, b) => a + b, 0);
+    stripes.forEach((li, i) => { li.style.flexGrow = String(((width - stripes.length * SLIM) * wide[i]!) / sum); });
+  };
+  share(before, left, "left");
+  share(after, room - left, "right");
+}
 
 /** Loads covers, and their colours if we have none. What the mouse is on doesn't wait for the others. */
 function loader() {
@@ -48,10 +80,10 @@ function loader() {
   };
 }
 
-type Props = { items: Item[]; on: string; onPick: (id: string) => void; colours: Palettes; label: string; /** Their widest covers are stored */ sharp?: boolean };
+type Props = { items: Item[]; on: string; onPick: (id: string) => void; colours: Palettes; /** The cover that gives the page its colours */ page: Palette | null | undefined; label: string; /** Their widest covers are stored */ sharp?: boolean };
 
 /** A row of records, each drawn in the colours of its cover. One of them is open. */
-export default function Stripes({ items, on, onPick, colours, label, sharp }: Props) {
+export default function Stripes({ items, on, onPick, colours, page, label, sharp }: Props) {
   const timer = useRef<number>(undefined);
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -93,6 +125,9 @@ export default function Stripes({ items, on, onPick, colours, label, sharp }: Pr
     mouse.current.over = wanted.current = "";
   }
 
+  // Not every browser says with a click what it came from, so it is noted before
+  const tapped = useRef("");
+
   useEffect(() => {
     keepPalettes(colours);
     wantColours(items.flatMap((r) => coverOf(r) ?? []));
@@ -120,7 +155,14 @@ export default function Stripes({ items, on, onPick, colours, label, sharp }: Pr
   // The stripes take their new places at once and glide there from the old ones, without layout work on the way
   const places = useRef<Map<string, [left: number, width: number]>>(undefined);
   useBeforePaint(() => {
-    const all = [...(list.current?.children ?? [])] as HTMLElement[];
+    const row = list.current;
+    if (!row) return;
+    const all = [...row.children] as HTMLElement[];
+    for (const li of all) {
+      li.style.flexGrow = "";
+      delete li.dataset.fill;
+    }
+    if (picked.current === "mouse") makeRoom(row, mouse.current.x - row.getBoundingClientRect().left);
     const before = places.current;
     const now = new Map(all.map((li) => [li.dataset.id!, [li.offsetLeft, li.offsetWidth] as [number, number]]));
     places.current = now;
@@ -156,7 +198,7 @@ export default function Stripes({ items, on, onPick, colours, label, sharp }: Pr
       let left = open.offsetLeft - (row.clientWidth - open.clientWidth) / 2;
       if (picked.current === "mouse") {
         const x = open.offsetLeft - (mouse.current.x - row.getBoundingClientRect().left);
-        left = Math.min(Math.max(left, x + EDGE), x + open.clientWidth - EDGE);
+        left = between(x + EDGE, left, x + open.clientWidth - EDGE);
       }
       row.scrollTo({ left, behavior: still || !settled.current ? "auto" : "smooth" });
     }
@@ -164,12 +206,9 @@ export default function Stripes({ items, on, onPick, colours, label, sharp }: Pr
     picked.current = "other";
   }, [on]);
 
-  // How the narrowest stripe compares to all the others: globals.css works out the width of the open one with it
-  const wide = items.map((r) => r.wide ?? 1);
-  const least = Math.min(...wide);
-  const others = wide.reduce((sum, w) => sum + w, 0) - least;
+  const bg = page?.length ? themeOf(page).bg : undefined;
   return (
-    <ul ref={list} className="stripes" aria-label={label} style={{ "--gap": `${Math.min(24, 240 / items.length)}ms`, "--others": items.length - 1, "--least": others ? least / others : 0 } as CSSProperties}>
+    <ul ref={list} className="stripes" aria-label={label} style={{ "--gap": `${Math.min(24, 240 / items.length)}ms` } as CSSProperties}>
       {items.map((r, n) => {
         const cover = coverOf(r);
         const palette = cover ? colours[cover] : null;
@@ -184,19 +223,21 @@ export default function Stripes({ items, on, onPick, colours, label, sharp }: Pr
             onPointerEnter={(e) => move(e, r)}
             onPointerMove={(e) => move(e, r)}
             onPointerLeave={out}
+            onPointerDown={(e) => { tapped.current = e.pointerType !== "mouse" && !open ? r.id : ""; }}
+            onPointerCancel={() => { tapped.current = ""; }}
             onFocus={(e) => { if (e.target.matches(":focus-visible")) pick(r); }}
             onClickCapture={(e) => {
               // First tap opens the stripe, second tap opens the page
-              if (!open && (e.nativeEvent as PointerEvent).pointerType !== "mouse" && (e.nativeEvent as PointerEvent).pointerType) {
-                e.preventDefault();
-                e.stopPropagation();
-                pick(r);
-              }
+              if (tapped.current !== r.id) return;
+              tapped.current = "";
+              e.preventDefault();
+              e.stopPropagation();
+              pick(r);
             }}
           >
             <MusicLink kind={r.kind ?? "album"} id={r.id} title={r.title} sub={r.sub} cover={cover} label={[r.title, r.sub].filter(Boolean).join(", ")}>
-              <Bands palette={palette} />
-              {open && <Cover id={cover} title={r.title} sizes="(min-width:821px) 300px, 230px" eager decorative sharp={sharp} />}
+              <Bands palette={palette} bg={bg} />
+              {open && <Cover id={cover} title={r.title} sizes="(min-width:1600px) 380px, (min-width:821px) 300px, 230px" eager decorative sharp={sharp} />}
             </MusicLink>
           </li>
         );
@@ -205,9 +246,16 @@ export default function Stripes({ items, on, onPick, colours, label, sharp }: Pr
   );
 }
 
+/** Without a background, the page has the site's own colours and the device decides which. */
+function paintOn(bg: string | undefined, hex: string) {
+  if (bg) return { background: visibleOn(bg, hex) };
+  const [day, night] = [visibleOn(DAY.bg, hex), visibleOn(NIGHT.bg, hex)];
+  return day === night ? { background: day } : { "--day": day, "--night": night };
+}
+
 /** The colours of a cover, dark ones on top. If they come later than the stripe, they fill in softly. */
-function Bands({ palette }: { palette: Palette | null | undefined }) {
+function Bands({ palette, bg }: { palette: Palette | null | undefined; bg: string | undefined }) {
   const [late] = useState(!palette?.length);
   if (!palette?.length) return <i className="blank" />;
-  return [...palette].sort((a, b) => luminance(a[0]) - luminance(b[0])).map(([hex, share], i) => <i key={i} data-late={late || undefined} style={{ background: hex, flexGrow: share }} />);
+  return [...palette].sort((a, b) => luminance(a[0]) - luminance(b[0])).map(([hex, share], i) => <i key={i} data-late={late || undefined} style={{ ...paintOn(bg, hex), flexGrow: share } as CSSProperties} />);
 }

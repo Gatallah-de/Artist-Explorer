@@ -38,7 +38,7 @@ export default function ArtistRecords({ items, first, colours, later, years, chi
       </div>
       {now && (
         <>
-          <Stripes items={items} on={on} onPick={setOn} colours={all} label="Albums, oldest first" />
+          <Stripes items={items} on={on} onPick={setOn} colours={all} page={all[now.id]} label="Albums, oldest first" />
           <p className="wrap caption"><b aria-live="polite">{now.title}, {now.sub?.split(", ").at(-1)}</b> <span>{years}</span></p>
         </>
       )}

@@ -53,13 +53,14 @@ const spotifyIds = (relations, kind) =>
   (relations ?? []).map((r) => r.url?.resource?.match(LINK)).filter((m) => m?.[1] === kind).map((m) => m[2]);
 
 const seeds = JSON.parse(fs.readFileSync("src/data/seeds.json", "utf8"));
-// Only albums and EPs are added: no singles, and so no guest tracks. "Surprise me" picks from this list
+// Only albums and EPs are added: no singles, and so no guest tracks
 const NEVER = /heil hitler/i;
 const wanted = (group) => (group?.["primary-type"] === "Album" || group?.["primary-type"] === "EP") && !NEVER.test(group.title);
 const before = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : { artists: {}, albums: {} };
 const artists = {}; // artist MBID: [name, [Spotify IDs]]
 const albums = {}; // release group MBID: [title, artist, artist MBID, [Spotify IDs]]
-const save = () => fs.writeFileSync(OUT, JSON.stringify({ artists, albums }) + "\n");
+let singles = before.singles ?? []; // those in albums that are neither album nor EP. They keep their links, but "Surprise me" leaves them out
+const save = () => fs.writeFileSync(OUT, JSON.stringify({ artists, albums, singles }) + "\n");
 
 const topAlbums = await top("release-groups", "release_groups", ALBUMS);
 const topArtists = await top("artists", "artists", ARTISTS);
@@ -106,6 +107,15 @@ for (const [id, row] of Object.entries(before.albums)) {
   const now = albums[id] ?? row;
   albums[id] = [now[0], now[1], now[2], [...new Set([...now[3], ...row[3]])]];
 }
+
+const real = new Set();
+const all = Object.keys(albums);
+for (let i = 0; i < all.length; i += 25) {
+  const page = await mb(`release-group?query=rgid:(${all.slice(i, i + 25).join("%20OR%20")})&limit=100`);
+  if (!page) throw new Error("MusicBrainz didn't say which ones are singles");
+  for (const group of page["release-groups"]) if (wanted(group)) real.add(group.id);
+}
+singles = all.filter((id) => !real.has(id));
 save();
 const count = (o, i) => Object.values(o).reduce((n, r) => n + r[i].length, 0);
 console.log(`artists ${Object.keys(artists).length} (${count(artists, 1)} Spotify IDs), albums ${Object.keys(albums).length} (${count(albums, 3)} Spotify IDs)`);

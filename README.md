@@ -51,7 +51,7 @@ It works without any keys, except for the "Most played songs" on artist pages. F
 npm run lint
 npm run type-check
 npm run build
-npx playwright install chromium
+npx playwright install chromium webkit
 npm test
 ```
 
@@ -62,7 +62,7 @@ The tests open the finished site in a desktop and a phone-sized browser. They us
 - First visits to lesser-known albums are slow.
 - Credits are only as complete as MusicBrainz. Some albums have none.
 - People whose other albums are little known sometimes have no link.
-- The tests run only in Chromium, not in Firefox or Safari.
+- The tests run almost only in Chromium: one in Safari's engine, none in Firefox.
 
 ## How it was made
 

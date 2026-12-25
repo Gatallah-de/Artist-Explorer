@@ -25,6 +25,30 @@ const vivid = (hex: string) => Math.max(...rgb(hex)) - Math.min(...rgb(hex));
 const mix = (a: string, b: string, t: number) =>
   "#" + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i]! - v) * t).toString(16).padStart(2, "0")).join("");
 
+/** CIELAB: here, the distance between two colours is about how different they look. */
+function lab(hex: string) {
+  const [r, g, b] = rgb(hex).map((v) => {
+    const c = v / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  const f = (v: number) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  const [x, y, z] = [f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), f(0.2126 * r + 0.7152 * g + 0.0722 * b), f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089)];
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
+export function difference(a: string, b: string) {
+  const [p, q] = [lab(a), lab(b)];
+  return Math.hypot(...p.map((v, i) => v - q[i]!));
+}
+
+export const VISIBLE = 12; // from this difference on, a stripe stands out from the page
+/** The colour itself, or if it is almost the one of the page, the closest one that can just be seen there. */
+export function visibleOn(bg: string, hex: string) {
+  const ink = pageInk(bg);
+  let seen = hex;
+  for (let t = 0.02; difference(seen, bg) < VISIBLE; t += 0.02) seen = mix(hex, ink, t);
+  return seen;
+}
+
 /** The site's own colours, for pages without a cover. The device decides which of the two. */
 export const DAY: Theme = { bg: "#f1e8d6", ink: "#1c1a2b", hi: "#c8402f", two: "#e5d9c1" };
 export const NIGHT: Theme = { bg: "#16151d", ink: "#f1e8d6", hi: "#c8402f", two: "#24222e" };
