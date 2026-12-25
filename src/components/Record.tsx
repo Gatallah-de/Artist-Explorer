@@ -10,11 +10,10 @@ export default function Record({ id, children }: { id: string; children: ReactNo
   const [needed, setNeeded] = useState(false);
   const [hidden, setHidden] = useState(false);
 
-  useEffect(() => {
-    if (mine) setNeeded(true);
-    if (!mine || status === "failed" || status === "silent") setOut(false);
-    else if (status === "ready") setOut(true); // stays out between two songs
-  }, [mine, status]);
+  if (mine && !needed) setNeeded(true);
+  // While the next song loads it stays as it is
+  const next = !mine || status === "failed" || status === "silent" ? false : status === "ready" ? true : out;
+  if (next !== out) setOut(next);
 
   useEffect(() => {
     if (!needed) return;

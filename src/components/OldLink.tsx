@@ -11,6 +11,7 @@ type Props = { kind: Kind; id: string; title: string };
 
 /** A link with a Spotify ID. Sends people to the new address, for good. */
 export default async function OldLink(props: Props) {
+  // eslint-disable-next-line react-hooks/purity -- runs once per request, on the server
   const until = Date.now() + PATIENCE;
   const found = await within(fromSpotifyId(props.kind, props.id, props.title), 300);
   if (found) permanentRedirect(`/${props.kind}/${found}`);

@@ -11,6 +11,7 @@ const OPENER = "12fab6b9-4eaf-33b0-963e-cae03ac332fe";
 export default function HomePage() {
   const rest = homeRecords();
   const first = rest.splice(rest.findIndex((r) => r.id === OPENER), 1);
+  // eslint-disable-next-line react-hooks/purity -- runs once a day, on the server
   const records = [...first, ...rest.sort(() => Math.random() - 0.5)];
   return (
     <HomeRecords items={records} colours={knownColours(records.map((r) => r.id))}>
