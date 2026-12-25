@@ -10,7 +10,7 @@ export type Item = { id: string; kind?: Kind; title: string; sub?: string; cover
 
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const REST = 150; // ms the mouse has to rest on a stripe before it opens
-const LONGEST = 1200; // ms a stripe waits for its cover before it opens without
+const LONGEST = 150; // ms a stripe waits for its cover; then it opens in its colours
 const coverOf = (r: Item) => r.cover ?? (r.kind === "artist" ? undefined : r.id);
 
 type Props = { items: Item[]; on: string; onPick: (id: string) => void; colours: Palettes; label: string };
@@ -21,7 +21,7 @@ export default function Stripes({ items, on, onPick, colours, label }: Props) {
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  /** Opens a stripe once its cover can be shown, so there is never an empty square. */
+  /** Opens a stripe with its cover, or without if that takes too long. */
   const wanted = useRef("");
   function pick(r: Item) {
     const cover = coverOf(r);

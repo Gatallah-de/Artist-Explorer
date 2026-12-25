@@ -83,6 +83,7 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 .say .bio + .bio { margin-top: 0; }
 .big { display: block; text-decoration: none; }
 .big .cover { background-color: var(--two); }
+.big :is(img, canvas).cover { background: var(--bands); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .second { background: none; color: inherit; box-shadow: inset 0 0 0 2px currentColor; }
 
@@ -120,6 +121,7 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 [data-back] .stripes li a { animation: none; }
 .stripes .blank { background: color-mix(in srgb, var(--ink) 22%, var(--bg)); border-right: 2px solid var(--bg); }
 .stripes .cover { position: absolute; inset: 0 auto 0 50%; width: var(--tall); max-width: none; height: var(--tall); translate: -50% 0; border-radius: 0; }
+.stripes :is(img, canvas).cover { background: none; } /* the stripe keeps its colours until the cover is there */
 .stripes .sleeve { padding: 24px; }
 .caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; padding-block: 14px 40px; }
 

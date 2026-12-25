@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { extract, SIDE } from "./palette";
-import { inkOn, type Palette, type Palettes } from "./colours";
+import { bandsOf, contrast, inkOn, themeOf, type Palette, type Palettes } from "./colours";
 
 /**
  * The movement between two pages: the clicked cover glides to its place on the next page while
@@ -11,9 +11,11 @@ import { inkOn, type Palette, type Palettes } from "./colours";
 
 const GLIDE = 450;
 const EASE = "cubic-bezier(.5, 0, .15, 1)"; // soft start, softer landing
-const SPREAD = 300; // the colour is ahead of the cover, because the new text waits for it
-const SPREAD_CURVE = [0.4, 0, 0.2, 1] as const;
+const SPREAD = 200; // the colour is ahead of the cover, because the new text may have to wait for it
+const SPREAD_BACK = 120;
+const SPREAD_CURVE = [0.2, 0.6, 0.3, 1] as const;
 const FADE = 140;
+const TEXT = 60;
 const PATIENCE = 6000; // after this, a page that never came gives the old one back
 
 type Box = { left: number; top: number; width: number; height: number };
@@ -22,11 +24,12 @@ type Trip = { back: boolean; bg: string; cover?: Lifted | undefined; /** All cov
 
 let trip: Trip | undefined;
 let shown = ""; // background the page has now
+let early: { bg: string; wash: Wash } | undefined; // the colour of the next page, on its way since the click
 let running: (() => void)[] = []; // ends what still moves
 let timer: ReturnType<typeof setTimeout> | undefined;
 let moved = false; // someone has changed page since the site was loaded
 let goingBack = false;
-const clicked = new Map<string, Box>(); // address: where the cover was that people left through
+const clicked = new Map<string, { id: string; box: Box; bg: string }>(); // address: the cover that people left through, and the colour of the page
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const here = () => location.pathname + location.search;
@@ -104,7 +107,7 @@ function lift(el: HTMLElement): Lifted {
   if (el instanceof HTMLImageElement || el instanceof HTMLCanvasElement) {
     const canvas = document.createElement("canvas");
     if (loaded) drawCover(canvas, loaded, Math.max(box.width, 320));
-    canvas.style.backgroundColor = el.style.backgroundColor;
+    else canvas.style.background = bandsOf(palettes[id]) ?? el.style.backgroundColor;
     copy = canvas;
   } else copy = el.cloneNode(true) as HTMLElement;
   copy.className = `cover fly ${el.classList.contains("sleeve") ? "sleeve" : ""}`;
@@ -121,6 +124,8 @@ function place(copy: HTMLElement, box: Box) {
 
 function stop() {
   clearTimeout(timer);
+  early?.wash.end();
+  early = undefined;
   for (const end of running.splice(0)) end();
 }
 
@@ -141,13 +146,17 @@ export function leave(el?: Element | null, href?: string) {
   stop();
   const lifted = cover && inSight(boxOf(cover)) ? lift(cover) : undefined;
   if (lifted) {
-    clicked.set(here(), lifted.box);
+    clicked.set(here(), { id: lifted.id, box: lifted.box, bg: shown });
     place(lifted.copy, lifted.box);
   }
   trip = { back: false, bg: shown, cover: lifted, seen: new Map() };
+  // If we know the colour of the next page, it starts to spread right now
+  const palette = lifted && href?.includes(`/album/${lifted.id}`) ? palettes[lifted.id] : undefined;
+  const bg = palette?.length ? themeOf(palette).bg : shown;
+  if (lifted && shown && bg !== shown) early = { bg, wash: spread(shown, bg, lifted.box, false) };
   // The old text steps back at once, so the click is felt even if the next page takes a moment
-  const fade = main()?.animate({ opacity: [1, 0.15] }, { duration: 120, fill: "forwards", easing: "ease-out" });
-  running.push(() => { fade?.cancel(); lifted?.copy.remove(); });
+  const fades = (early ? pageParts() : [main()]).map((el) => el?.animate({ opacity: [1, 0.15] }, { duration: 120, fill: "forwards", easing: "ease-out" }));
+  running.push(() => { fades.forEach((a) => a?.cancel()); lifted?.copy.remove(); });
   timer = setTimeout(() => { trip = undefined; stop(); }, PATIENCE);
 }
 
@@ -167,7 +176,10 @@ export function leaveBack() {
   }
   const big = bigCover();
   trip = { back: true, bg: shown, cover: big && seen.get(big.dataset.cover!), seen };
-  timer = setTimeout(() => { trip = undefined; }, PATIENCE);
+  // The colour we are going back to is known, so it can start right now
+  const was = clicked.get(here());
+  if (was && trip.cover?.id === was.id && was.bg !== shown) early = { bg: was.bg, wash: spread(shown, was.bg, was.box, true) };
+  timer = setTimeout(() => { trip = undefined; stop(); }, PATIENCE);
 }
 
 /* ---------- Arriving ---------- */
@@ -183,7 +195,7 @@ function placeOf(id: string) {
   const all = [...document.querySelectorAll<HTMLElement>(`#main [data-cover="${CSS.escape(id)}"]`)].filter((el) => inSight(boxOf(el)));
   const was = clicked.get(here());
   if (!was) return all[0];
-  const far = (el: HTMLElement) => Math.hypot(...centre(boxOf(el)).map((v, i) => v - centre(was)[i]!) as [number, number]) + Math.abs(boxOf(el).width - was.width);
+  const far = (el: HTMLElement) => Math.hypot(...centre(boxOf(el)).map((v, i) => v - centre(was.box)[i]!) as [number, number]) + Math.abs(boxOf(el).width - was.box.width);
   return all.sort((a, b) => far(a) - far(b))[0];
 }
 
@@ -192,24 +204,32 @@ export function arrive() {
   const now = trip;
   if (!now) return;
   trip = undefined;
+  const ahead = early;
+  early = undefined;
   stop();
-  // The new text waits, invisible, until its background is there
+  // The new text waits, invisible, until it can be read
   const show = holdText(pageParts());
   // The browser needs a moment to scroll back to where people were
-  if (now.back) requestAnimationFrame(() => show(run(now)));
-  else show(run(now));
+  if (now.back) requestAnimationFrame(() => show(run(now, ahead)));
+  else show(run(now, ahead));
 }
 
-/** Hides text and returns what shows it again, after so many milliseconds. */
+type Wait = (part: HTMLElement) => number;
+const readable = (next: string, old: string) => contrast(inkOn(next), old) >= 4.5;
+
+/** Hides text and returns what shows it again, each part after so many milliseconds. */
 function holdText(parts: HTMLElement[]) {
-  const text = parts.map((el) => el.animate({ opacity: [0, 1] }, { duration: 110, fill: "backwards", easing: "ease-out" }));
+  const text = parts.map((el) => el.animate({ opacity: [0, 1] }, { duration: TEXT, fill: "backwards", easing: "ease-out" }));
   text.forEach((a) => a.pause());
   running.push(() => text.forEach((a) => a.cancel()));
-  return (delay: number) => text.forEach((a) => { a.effect!.updateTiming({ delay }); a.play(); });
+  return (wait: Wait) => {
+    const delays = parts.map(wait);
+    text.forEach((a, i) => { a.effect!.updateTiming({ delay: delays[i]! }); a.play(); });
+  };
 }
 
-/** Starts the movement. Returns when the new background is behind all text. */
-function run(now: Trip): number {
+/** Starts the movement. Returns how long each part of the page waits for its background. */
+function run(now: Trip, ahead: typeof early): Wait {
   let from = now.cover;
   let target: HTMLElement | undefined;
   let reverse = now.back;
@@ -229,7 +249,16 @@ function run(now: Trip): number {
 
   const start = from?.box;
   const end = target && boxOf(target);
-  const wait = now.bg && now.bg !== shown ? spread(now.bg, shown, reverse ? end : start, reverse) : 0;
+  let old = now.bg;
+  let wash = ahead?.wash;
+  if (ahead && ahead.bg !== shown) {
+    wash!.end(); // rare: the page has another colour than its cover led us to expect
+    wash = undefined;
+    old = ahead.bg;
+  }
+  if (!wash && old && old !== shown) wash = spread(old, shown, reverse ? end : start, reverse);
+  wash?.finish();
+  const wait: Wait = (part) => (!wash || readable(shown, old) ? 0 : wash.reaches(part));
   if (!from || !target || !start || !end) return wait;
 
   const { copy } = from;
@@ -271,52 +300,72 @@ function timeAt(progress: number, [x1, y1, x2, y2]: readonly [number, number, nu
   return 1;
 }
 
-/** Distance from a point to the nearest text in sight. */
-function nearestText(x: number, y: number) {
-  let near = Infinity;
-  for (const el of document.querySelectorAll("#main :is(h1, h2, p, b, small, button), .top a")) {
-    const b = el.getBoundingClientRect();
-    if (!inSight(b)) continue;
-    near = Math.min(near, Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom)));
-  }
-  return near;
+/** Where the text of a part is, as far as it is in sight. */
+function textIn(part: HTMLElement) {
+  return [...part.querySelectorAll("h1, h2, p, b, small, button, nav a, .brand")].map(boxOf).filter(inSight);
 }
 
-/** A circle of the new colour grows from the cover. In reverse, the old one shrinks into it. Returns when it has passed all text. */
-function spread(old: string, next: string, at: Box | undefined, reverse: boolean): number {
+/** A colour that spreads over the page behind its text. */
+type Wash = {
+  /** How many ms from now until it has reached a part of the page */ reaches: Wait;
+  /** Lets it run to its end and then takes it away */ finish: () => void;
+  end: () => void;
+};
+
+/** A circle of the new colour grows from the cover. In reverse, the old one shrinks into it. */
+function spread(old: string, next: string, at: Box | undefined, reverse: boolean): Wash {
   if (!at) return fade(old);
   const [x, y] = centre(at);
   const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 8;
   const size = 512; // drawn small and scaled up, which is cheap and gives a soft edge
   const layer = document.createElement("div");
   layer.className = "wash";
-  if (!reverse) layer.style.background = old;
+  layer.style.background = reverse ? next : old;
   const circle = document.createElement("i");
   Object.assign(circle.style, { left: `${x - size / 2}px`, top: `${y - size / 2}px`, width: `${size}px`, height: `${size}px`, background: reverse ? old : next });
   layer.append(circle);
   document.body.append(layer);
+  const duration = reverse ? SPREAD_BACK : SPREAD;
   const least = Math.min(at.width, at.height) * 0.45;
   const small = `scale(${least / (size / 2)})`;
   const full = `scale(${radius / (size / 2)})`;
-  const grow = circle.animate({ transform: reverse ? [full, small] : [small, full] }, { duration: SPREAD, easing: `cubic-bezier(${SPREAD_CURVE})`, fill: "both" });
-  finish(grow, layer);
+  const grow = circle.animate({ transform: reverse ? [full, small] : [small, full] }, { duration, easing: `cubic-bezier(${SPREAD_CURVE})`, fill: "both" });
   const edge = 14; // scaled up, the edge is a little soft
-  const far = reverse ? radius - nearestText(x, y) + edge : radius - least;
-  return SPREAD * timeAt(Math.min(1, far / (radius - least)), SPREAD_CURVE);
+  return wash(grow, layer, (part) => {
+    const boxes = textIn(part);
+    if (!boxes.length) return 0;
+    let way: number;
+    if (reverse) {
+      way = radius - Math.min(...boxes.map((b) => Math.hypot(Math.max(b.left - x, 0, x - b.left - b.width), Math.max(b.top - y, 0, y - b.top - b.height))));
+    } else {
+      // Down to the end of the screen, because more text may still arrive below
+      const across = Math.max(...boxes.map((b) => Math.max(x - b.left, b.left + b.width - x)));
+      way = Math.hypot(across, Math.max(...boxes.map((b) => y - b.top), part.id === "main" ? innerHeight - y : 0, ...boxes.map((b) => b.top + b.height - y))) - least;
+    }
+    return duration * timeAt(Math.min(1, (way + edge) / (radius - least)), SPREAD_CURVE);
+  });
 }
 
-function fade(old: string): number {
+function fade(old: string): Wash {
   const layer = document.createElement("div");
   layer.className = "wash";
   layer.style.background = old;
   document.body.append(layer);
-  finish(layer.animate({ opacity: [1, 0] }, { duration: FADE, easing: "ease-out", fill: "both" }), layer);
-  return FADE;
+  return wash(layer.animate({ opacity: [1, 0] }, { duration: FADE, easing: "ease-out", fill: "both" }), layer, () => FADE);
 }
 
-function finish(animation: Animation, layer: HTMLElement) {
-  animation.onfinish = () => layer.remove();
-  running.push(() => { animation.onfinish = null; animation.cancel(); layer.remove(); });
+function wash(animation: Animation, layer: HTMLElement, needs: Wait): Wash {
+  const end = () => { animation.onfinish = null; animation.cancel(); layer.remove(); };
+  return {
+    end,
+    // Counted by the clock, because it also runs on while the browser is busy. Text takes a frame to show up.
+    reaches: (part) => Math.max(0, needs(part) - (animation.startTime === null ? 0 : performance.now() - Number(animation.startTime)) - 16),
+    finish() {
+      if (animation.playState === "finished") return end();
+      animation.onfinish = end;
+      running.push(end);
+    },
+  };
 }
 
 /** The page has a new background. Between pages it spreads from the cover, otherwise it fades. */
@@ -325,9 +374,9 @@ export function recolour(bg: string) {
   if (old === bg) return;
   shown = bg;
   if (!old || trip || still()) return;
-  const wait = fade(old);
-  // From dark to light or back, the text would be unreadable on the way
-  if (inkOn(old) !== inkOn(bg)) holdText([...document.querySelectorAll<HTMLElement>(".top, footer, #main :is(.say, .caption, .part, .plain)")])(wait);
+  const layer = fade(old);
+  layer.finish();
+  if (!readable(bg, old)) holdText([...document.querySelectorAll<HTMLElement>(".top, footer, #main :is(.say, .caption, .part, .plain)")])(layer.reaches);
 }
 
 /* ---------- Coming back to a page as it was left ---------- */

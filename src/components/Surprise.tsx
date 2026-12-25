@@ -31,8 +31,8 @@ export default function Surprise() {
     try {
       sessionStorage.setItem(LAST, album.id);
     } catch {}
-    // With the cover at hand, the next page never shows an empty square
-    await Promise.race([fetchPicture(album.id, 320), new Promise((go) => setTimeout(go, 800))]);
+    // A moment for the cover, but no longer
+    await Promise.race([fetchPicture(album.id, 320), new Promise((go) => setTimeout(go, 150))]);
     remember(album.id, { title: album.title, sub: album.sub, cover: album.id });
     leave(null, `/album/${album.id}`);
     router.push(`/album/${album.id}`);

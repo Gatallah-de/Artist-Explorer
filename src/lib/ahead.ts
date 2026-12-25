@@ -14,12 +14,16 @@ type Router = ReturnType<typeof useRouter>;
  */
 export async function ahead(router: Router, href: string) {
   const [, kind, id] = new URL(href, location.href).pathname.split("/");
-  if (!id || (asked.get(href) ?? 0) > Date.now() - AGAIN || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  if (!id || (asked.get(href) ?? 0) > Date.now() - AGAIN || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return false;
   asked.set(href, Date.now());
   const { ready } = await fetch(`/api/ready?kind=${kind}&id=${id}`).then((r) => r.json()).catch(() => ({}));
   // Not in the cache yet: ask again on the next hover
-  if (!ready) return void asked.delete(href);
+  if (!ready) {
+    asked.delete(href);
+    return false;
+  }
   router.prefetch(href, { kind: "full" } as Parameters<Router["prefetch"]>[1]);
+  return true;
 }
 
 /** Handlers for a link: on touch right away, with the mouse after a short rest. */
