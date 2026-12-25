@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import CleanAddress from "@/components/CleanAddress";
 import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
 import Loading, { Lines } from "@/components/Loading";
@@ -13,14 +14,14 @@ import type { Palettes } from "@/lib/colours";
 import { creditLines } from "@/lib/credits";
 import { longDate } from "@/lib/format";
 import { isMbid, isSpotifyId } from "@/lib/ids";
-import { inTime, PATIENCE, within } from "@/server/cache";
+import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours } from "@/server/colours";
 import { knownAlbum } from "@/server/known";
 import { getAlbum, getCredits, getMembers, type Album, type Credits } from "@/server/music";
 
 export const maxDuration = 60;
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string | string[] }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string | string[]; by?: string | string[] }> };
 
 const byline = (album: Album) => album.artists.map((a) => a.name + a.join).join("");
 
@@ -43,15 +44,18 @@ export default async function AlbumPage({ params, searchParams }: Props) {
   const { id } = await params;
   if (isSpotifyId(id)) return <OldLink kind="album" id={id} title={String((await searchParams).t ?? "").slice(0, 200)} />;
   if (!isMbid(id)) notFound();
-  const until = Date.now() + PATIENCE;
+  const until = deadline((await searchParams).by);
   getCredits(id).catch(() => undefined); // the slowest part, so it starts first
   const later = coloursOf([id], until);
   // A short head start: if the data is quick, the page arrives complete and with the right status code.
   if ((await within(getAlbum(id), 200)) === null) notFound();
   return (
-    <Suspense fallback={<Loading id={id} known={knownAlbum(id) ?? { title: "Loading", cover: id }} colours={knownColours([id])} later={later} what="tracks and credits" />}>
-      <AlbumView id={id} until={until} later={later} />
-    </Suspense>
+    <>
+      <CleanAddress />
+      <Suspense fallback={<Loading id={id} known={knownAlbum(id) ?? { title: "Loading", cover: id }} colours={knownColours([id])} later={later} what="tracks and credits" />}>
+        <AlbumView id={id} until={until} later={later} />
+      </Suspense>
+    </>
   );
 }
 
@@ -123,7 +127,7 @@ const joined = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).jo
 async function CreditText({ id, until, main, titles }: { id: string; until: number; main: string[]; titles: string[] }) {
   let credits: Credits | null;
   // Without the members, the order is a little less good
-  const members = Promise.all(main.map((a) => inTime(getMembers(a), until).catch(() => [])));
+  const members = inTime(Promise.all(main.map((a) => getMembers(a).catch(() => []))), until).catch(() => []);
   try {
     credits = await inTime(getCredits(id), until);
   } catch {
@@ -132,7 +136,9 @@ async function CreditText({ id, until, main, titles }: { id: string; until: numb
   if (!credits?.people.length) {
     return <p>MusicBrainz has no credits for this album yet. <a href={`https://musicbrainz.org/release-group/${id}`}>Anyone can add them.</a></p>;
   }
-  const lines = creditLines(credits, titles, new Set([...main, ...(await members).flat()]));
+  // They only change the order, so nobody waits long for them
+  const band = (await within(members, 700)) ?? [];
+  const lines = creditLines(credits, titles, new Set([...main, ...band.flat()]));
   const numbered = (p: (typeof lines)[number]) => p.tracks.length > 0 && p.tracks.length < Math.min(12, titles.length) && !main.includes(p.id);
   return (
     <>

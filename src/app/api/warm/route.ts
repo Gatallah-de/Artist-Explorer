@@ -5,12 +5,15 @@ import { idle } from "@/server/musicbrainz";
 
 export const maxDuration = 300;
 const BUDGET = 270_000;
-const DAY = 24 * 60 * 60 * 1000;
+
+const HOUR = 60 * 60 * 1000;
+const RUNS = 20; // four a night, so once around the list in five nights. A run manages about 85 albums.
 
 /**
- * Vercel calls this once a night (see vercel.json). It loads popular pages into the cache,
- * one after another through the normal queue. Every night starts at another point of the
- * list; pages that are still fresh take no request.
+ * Vercel calls this four times a night, two hours apart (see vercel.json), so two runs never
+ * overlap. It loads every artist and album of the ID list into the cache, one after another
+ * through the normal queue of one request per second. Each run starts a twentieth further
+ * on; pages that are still fresh take no request, so it gets on to the next ones quickly.
  */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -28,13 +31,16 @@ export async function GET(req: NextRequest) {
       await Promise.all((album?.artists ?? []).map((a) => getMembers(a.id)));
     }),
   ];
-  const nights = 12;
-  const first = Math.floor(((Math.floor(start / DAY) % nights) / nights) * jobs.length);
+  // Runs start at 1, 3, 5 and 7 h UTC, at any minute of that hour
+  const run = (Math.floor(start / (24 * HOUR)) * 4 + Math.min(3, Math.floor(new Date(start).getUTCHours() / 2))) % RUNS;
+  const first = Math.floor((run / RUNS) * jobs.length);
   let done = 0;
   let failed = 0;
   for (let i = 0; i < jobs.length && Date.now() - start < BUDGET; i++) {
     await jobs[(first + i) % jobs.length]!().then(() => done++, () => failed++);
     await idle(); // refreshes of old entries run in the background
   }
-  return NextResponse.json({ done, failed, total: jobs.length, seconds: Math.round((Date.now() - start) / 1000) });
+  const result = { first, done, failed, total: jobs.length, seconds: Math.round((Date.now() - start) / 1000) };
+  console.log("Nightly loading:", JSON.stringify(result));
+  return NextResponse.json(result);
 }

@@ -84,12 +84,21 @@ export function useFavorites() {
 
 let converting = false;
 
+/** Logs a slow conversion on the server: only times, the kind and the status, never what was saved. */
+function reportSlow(kind: Kind, start: number, status: number) {
+  const took = Math.round(performance.now() - start);
+  // `began`: how long after opening the page this item had its turn
+  if (took > 2000 || start > 6000) navigator.sendBeacon("/api/slow", JSON.stringify({ kind, took, began: Math.round(start), status }));
+}
+
 async function convert() {
   if (converting) return;
   converting = true;
   try {
     for (const f of read().filter((x) => isSpotifyId(x.id) && Date.now() - (x.missed ?? 0) > WEEK)) {
+      const start = performance.now();
       const res = await fetch(`/api/resolve?${new URLSearchParams({ kind: f.kind, id: f.id, title: f.title })}`);
+      reportSlow(f.kind, start, res.status);
       if (!res.ok) continue; // busy: the item keeps working through its old link, next visit tries again
       const { id, cover } = await res.json();
       if (id) replaceFavorite(f.id, { kind: f.kind, id, title: f.title, ...(cover ? { cover } : {}) });
