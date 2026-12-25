@@ -12,13 +12,13 @@ const seen = new Map<string, Glimpse>();
 export const remember = (id: string, glimpse: Glimpse) => void seen.set(id, glimpse);
 export const recall = (id: string) => seen.get(id);
 
-type Props = Glimpse & { kind: Kind; id: string; className?: string; children: ReactNode; label?: string; replaces?: string };
+type Props = Glimpse & { kind: Kind; id: string; className?: string; children: ReactNode; label?: string; replaces?: string; tabIndex?: number };
 
 /** A click that opens the page here, not in a new tab. */
 export const opensHere = (e: React.MouseEvent) => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
 /** Link to an artist or album. Remembers what it showed, so the next page starts with that. */
-export default function MusicLink({ kind, id, title, sub, cover, className, children, label, replaces }: Props) {
+export default function MusicLink({ kind, id, title, sub, cover, className, children, label, replaces, tabIndex }: Props) {
   const href = `/${kind}/${id}${isSpotifyId(id) ? `?t=${encodeURIComponent(title)}` : ""}`;
   const ahead = useAhead(href);
   return (
@@ -29,6 +29,7 @@ export default function MusicLink({ kind, id, title, sub, cover, className, chil
       prefetch={false}
       className={className}
       aria-label={label}
+      tabIndex={tabIndex}
       onClick={(e) => {
         remember(id, { title, sub, cover });
         if (opensHere(e)) leave(e.currentTarget, href);

@@ -57,6 +57,15 @@ export const DARK = "(prefers-color-scheme: dark)";
 /** The text colour of a page with this background. */
 export const pageInk = (bg: string) => [DAY, NIGHT].find((t) => t.bg === bg)?.ink ?? inkOn(bg);
 
+/** Two lines of a barcode for a cover: its main colour, and the one that stands out most from it. */
+export function linesOf(palette: Palette, bg: string): [hex: string, width: number][] {
+  const weight = ([hex, share]: Palette[number]) => share * (0.35 + vivid(hex) / 100);
+  const [first, ...rest] = [...palette].sort((a, b) => weight(b) - weight(a));
+  const standsOut = ([hex]: Palette[number]) => vivid(hex) + difference(hex, first![0]);
+  const second = rest.sort((a, b) => standsOut(b) - standsOut(a))[0];
+  return [first!, ...(second ? [second] : [])].map(([hex, share]) => [visibleOn(bg, hex), Math.min(4, Math.max(1, Math.round(share / 9)))]);
+}
+
 /** The colours of a cover as stripes, dark ones on top. Seen in its place until the cover is there. */
 export function bandsOf(palette?: Palette | null) {
   if (!palette?.length) return undefined;

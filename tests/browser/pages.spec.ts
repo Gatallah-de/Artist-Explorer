@@ -43,6 +43,22 @@ test("large screens: everything lines up, and header, cover, stripes and caption
   }
 });
 
+test("home: cover and stripes fit into the window of a laptop, with every title", async ({ page, isMobile }) => {
+  test.skip(isMobile, "needs a large screen");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const stripes = page.locator(".stripes li");
+  for (let i = 0; i < await stripes.count(); i++) {
+    await stripes.nth(i).getByRole("link").focus();
+    await page.keyboard.press("Shift"); // the focus counts as coming from the keyboard
+    await stripes.nth(i).getByRole("link").blur();
+    await stripes.nth(i).getByRole("link").focus();
+    await expect(stripes.nth(i)).toHaveAttribute("data-on", "true");
+    const ends = await page.evaluate(() => [".big", ".stripes"].map((s) => document.querySelector(s)!.getBoundingClientRect().bottom + scrollY));
+    expect(Math.max(...ends), `record ${i + 1}`).toBeLessThanOrEqual(900);
+  }
+});
+
 test("pages without a cover have the site's own colours, dark on a dark device", async ({ page }) => {
   for (const [colorScheme, theme] of [["light", DAY], ["dark", NIGHT]] as const) {
     await page.emulateMedia({ colorScheme });

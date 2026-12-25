@@ -31,8 +31,8 @@ export default function Record({ id, children }: { id: string; children: ReactNo
   );
 }
 
-/** Drawn, with a label in the colours of the cover. */
-function Disc() {
+/** Drawn, with a label in the colours of the page: those of the cover. */
+export function Disc() {
   return (
     <svg viewBox="0 0 200 200">
       <circle cx="100" cy="100" r="99" fill="#141414" stroke="#fff" strokeOpacity=".28" />
