@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Cover from "@/components/Cover";
 import MusicLink from "@/components/MusicLink";
 import Paint from "@/components/Paint";
@@ -33,7 +34,7 @@ export default function AboutPage() {
       </section>
       <section className="wrap part" aria-labelledby="privacy-h">
         <h2 id="privacy-h">Privacy</h2>
-        <p className="bio">There is no login, no tracking and there are no cookies. Your favourites stay in this browser.</p>
+        <p className="bio">There is no login and no tracking, and your favourites stay in this browser. The site itself sets no cookies, but Spotify does once you play a song. <Link href="/privacy">More about privacy</Link></p>
         <p className="bio">Built by George. The code is on <a href="https://github.com/Gatallah-de/Artist-Explorer">GitHub</a>.</p>
       </section>
     </>

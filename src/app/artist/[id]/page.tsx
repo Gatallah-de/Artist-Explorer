@@ -10,12 +10,14 @@ import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
 import OldLink from "@/components/OldLink";
 import { LatePaint } from "@/components/Paint";
+import PlayButton, { PlayNote } from "@/components/PlayButton";
 import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
 import { isMbid, isSpotifyId } from "@/lib/ids";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours } from "@/server/colours";
 import { knownArtist } from "@/server/known";
+import { getPlayable } from "@/server/spotify";
 import { getArtist, getBio, getSimilar, getTopTracks, type Artist, type Release } from "@/server/music";
 
 export const maxDuration = 60;
@@ -111,7 +113,7 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
         ) : (
           <AlbumGrid title={artist.albums.length ? "Albums" : "EPs"} albums={list.map((a) => ({ id: a.id, title: a.title, sub: `${name}, ${a.year}`, year: a.year, plays: a.plays }))} />
         )}
-        <Suspense fallback={<section><h2>Most played songs</h2><Lines>Loading the songs</Lines></section>}><TopTracks id={id} until={until} /></Suspense>
+        <Suspense fallback={<section><h2>Most played songs</h2><Lines>Loading the songs</Lines></section>}><TopTracks id={id} name={name} until={until} /></Suspense>
       </div>
     </>
   );
@@ -145,8 +147,9 @@ async function Similar({ id, until }: { id: string; until: number }) {
   );
 }
 
-async function TopTracks({ id, until }: { id: string; until: number }) {
+async function TopTracks({ id, name, until }: { id: string; name: string; until: number }) {
   const tracks = await inTime(getTopTracks(id), until).catch(() => null);
+  const spotify = inTime(getPlayable(name, JSON.stringify((tracks ?? []).map((t) => [t.title, t.album ?? ""]))), until).catch(() => []);
   const longest = Math.max(1, ...(tracks ?? []).map((t) => t.ms ?? 0));
   return (
     <section aria-labelledby="tracks-h">
@@ -156,9 +159,12 @@ async function TopTracks({ id, until }: { id: string; until: number }) {
       ) : tracks.length === 0 ? (
         <p>No plays on ListenBrainz yet.</p>
       ) : (
+        <>
+        <PlayNote ids={spotify} />
         <ol className="tracks">
-          {tracks.map((t, i) => <TrackRow key={t.id} n={i + 1} title={t.title} sub={t.album} ms={t.ms} longest={longest} />)}
+          {tracks.map((t, i) => <TrackRow key={t.id} n={i + 1} title={t.title} sub={t.album} ms={t.ms} longest={longest}><PlayButton ids={spotify} at={i} title={t.title} /></TrackRow>)}
         </ol>
+        </>
       )}
     </section>
   );

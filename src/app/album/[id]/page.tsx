@@ -8,6 +8,7 @@ import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
 import OldLink from "@/components/OldLink";
 import { LatePaint } from "@/components/Paint";
+import PlayButton, { PlayNote } from "@/components/PlayButton";
 import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
 import type { Palettes } from "@/lib/colours";
@@ -17,6 +18,7 @@ import { isMbid, isSpotifyId } from "@/lib/ids";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours } from "@/server/colours";
 import { knownAlbum } from "@/server/known";
+import { getPlayable } from "@/server/spotify";
 import { getAlbum, getCredits, getMembers, type Album, type Credits } from "@/server/music";
 
 export const maxDuration = 60;
@@ -78,6 +80,8 @@ async function AlbumView({ id, until, later }: { id: string; until: number; late
     );
   }
   if (!album) notFound();
+  // Without an answer there are just no play buttons
+  const spotify = inTime(getPlayable(byline(album), JSON.stringify(album.tracks.map((t) => [t.title, album.title]))), until).catch(() => []);
   const term = encodeURIComponent(`${album.title} ${byline(album)}`);
   const total = album.tracks.reduce((sum, t) => sum + (t.ms ?? 0), 0);
   const longest = Math.max(1, ...album.tracks.map((t) => t.ms ?? 0));
@@ -99,9 +103,9 @@ async function AlbumView({ id, until, later }: { id: string; until: number; late
       </div>
 
       <section className="wrap part" aria-labelledby="tracks-h">
-        <h2 id="tracks-h">Tracks</h2>
+        <div className="head"><h2 id="tracks-h">Tracks</h2><PlayNote ids={spotify} /></div>
         <ol className="tracks wide">
-          {album.tracks.map((t) => <TrackRow key={t.n} n={t.n} title={t.title} ms={t.ms} longest={longest} />)}
+          {album.tracks.map((t) => <TrackRow key={t.n} n={t.n} title={t.title} ms={t.ms} longest={longest}><PlayButton ids={spotify} at={t.n - 1} title={t.title} /></TrackRow>)}
         </ol>
       </section>
 
