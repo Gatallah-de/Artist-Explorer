@@ -57,8 +57,8 @@ test("about: each line of the barcode names its album", async ({ page, isMobile 
 test("explore: the sleeve comes up and leads to the search", async ({ page, isMobile }) => {
   await page.goto("/explore");
   await expect(page.getByRole("heading", { name: "How are they connected?" })).toHaveCount(1);
-  await expect(page.locator(".slot")).toHaveCount(1); // the others have no pages yet
-  const slot = page.locator(".slot");
+  await expect(page.locator(".slot")).toHaveCount(3);
+  const slot = page.locator(".slot").first();
   const link = slot.getByRole("link");
   const field = page.getByRole("combobox", { name: "Person or band", exact: true });
   if (isMobile) {
@@ -75,16 +75,22 @@ test("explore: the sleeve comes up and leads to the search", async ({ page, isMo
   await expect(field).toBeFocused();
 });
 
+test("explore: the other sleeves lead to their pages", async ({ page, isMobile }) => {
+  for (const name of ["Search by colour", "Travel through the years"]) {
+    await page.goto("/explore");
+    const link = page.locator(".slot").filter({ hasText: name }).getByRole("link");
+    if (isMobile) {
+      await link.tap();
+      await expect(page).toHaveURL("/explore"); // the first tap only brings it up
+      await link.tap();
+    } else await link.click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  }
+});
+
 test("explore: with three sleeves, no vinyl reaches the next one", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" }); // all of them are out
   await page.goto("/explore");
-  await page.evaluate(() => {
-    const crate = document.querySelector<HTMLElement>(".crate")!;
-    const slot = crate.querySelector(".slot")!;
-    slot.after(slot.cloneNode(true), slot.cloneNode(true));
-    crate.style.setProperty("--n", "3");
-    delete crate.dataset.one;
-  });
   for (const width of [390, 821, 1440, 1600, 2560]) {
     await page.setViewportSize({ width, height: 1000 });
     const gaps = await page.evaluate(() => {
@@ -102,8 +108,8 @@ test("explore fills a large window, and everything fits", async ({ page, isMobil
   await page.goto("/explore");
   const crate = (await page.locator(".crate").boundingBox())!;
   const footer = (await page.locator("footer").boundingBox())!;
-  expect(crate.width).toBe(1560);
-  expect(footer.y - crate.y - crate.height).toBeLessThan(60);
+  expect(crate.width).toBeGreaterThan(2000); // wider than the rest, or its sleeves would stay small
+  expect(footer.y - crate.y - crate.height).toBeLessThan(160);
   expect(footer.y + footer.height).toBeLessThanOrEqual(1265);
 });
 
@@ -115,6 +121,6 @@ test("with reduced motion nothing moves", async ({ page }) => {
   const place = () => page.locator(".lift, .disc").evaluateAll((all) => all.map((el) => getComputedStyle(el).transform));
   const before = await place();
   expect(before).not.toContain("none"); // the sleeve is up from the start
-  await page.locator(".slot").getByRole("link").focus();
+  await page.locator(".slot").first().getByRole("link").focus();
   expect(await place()).toEqual(before);
 });

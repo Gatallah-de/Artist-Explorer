@@ -51,7 +51,7 @@ export default function Crate({ sleeves, children }: { sleeves: Sleeve[]; childr
   }
 
   return (
-    <div className="wrap crate" data-one={sleeves.length === 1 || undefined} style={{ "--n": sleeves.length } as CSSProperties} onPointerDownCapture={(e) => { touch.current = e.pointerType !== "mouse"; }}>
+    <div className="wrap crate" style={{ "--n": sleeves.length } as CSSProperties} onPointerDownCapture={(e) => { touch.current = e.pointerType !== "mouse"; }}>
       <div className="inside">
         <div ref={row} className="row" onScroll={() => { if (touch.current) swiped(); }}>
           {OTHERS.map(([colour, x, height]) => <i key={colour} className="other" style={{ "--c": colour, "--x": x, "--h": height } as CSSProperties} />)}

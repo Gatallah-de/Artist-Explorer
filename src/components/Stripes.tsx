@@ -80,10 +80,10 @@ function loader() {
   };
 }
 
-type Props = { items: Item[]; on: string; onPick: (id: string) => void; colours: Palettes; /** The cover that gives the page its colours */ page: Palette | null | undefined; label: string; /** Their widest covers are stored */ sharp?: boolean };
+type Props = { items: Item[]; on: string; onPick: (id: string) => void; colours: Palettes; /** The cover that gives the page its colours */ page: Palette | null | undefined; label: string; /** Their widest covers are stored */ sharp?: boolean; /** The row may change again in a moment: no large cover yet */ waiting?: boolean };
 
 /** A row of records, each drawn in the colours of its cover. One of them is open. */
-export default function Stripes({ items, on, onPick, colours, page, label, sharp }: Props) {
+export default function Stripes({ items, on, onPick, colours, page, label, sharp, waiting }: Props) {
   const timer = useRef<number>(undefined);
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -237,7 +237,7 @@ export default function Stripes({ items, on, onPick, colours, page, label, sharp
           >
             <MusicLink kind={r.kind ?? "album"} id={r.id} title={r.title} sub={r.sub} cover={cover} label={[r.title, r.sub].filter(Boolean).join(", ")}>
               <Bands palette={palette} bg={bg} />
-              {open && <Cover id={cover} title={r.title} sizes="(min-width:1600px) 380px, (min-width:821px) 300px, 230px" eager decorative sharp={sharp} />}
+              {open && !waiting && <Cover id={cover} title={r.title} sizes="(min-width:1600px) 380px, (min-width:821px) 300px, 230px" eager decorative sharp={sharp} />}
             </MusicLink>
           </li>
         );
