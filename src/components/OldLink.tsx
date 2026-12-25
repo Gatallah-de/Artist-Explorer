@@ -2,7 +2,8 @@ import { permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import type { Kind } from "@/lib/ids";
 import { inTime, PATIENCE, within } from "@/server/cache";
-import { fromSpotifyId, search } from "@/server/music";
+import { fromSpotifyId } from "@/server/music";
+import { search } from "@/server/search";
 import MusicLink from "./MusicLink";
 import TryAgain from "./TryAgain";
 

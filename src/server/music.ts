@@ -2,9 +2,10 @@ import "server-only";
 import { isMbid, plain, type Kind } from "@/lib/ids";
 import { USER_AGENT } from "@/lib/site";
 import { cached, MONTH, WEEK } from "./cache";
-import { knownMbid, type Hit } from "./known";
+import { knownMbid } from "./known";
 import { listenbrainz, similarArtists } from "./listenbrainz";
 import { musicbrainz } from "./musicbrainz";
+import { search } from "./search";
 
 /* ---------- Artist ---------- */
 
@@ -214,23 +215,6 @@ export const getBio = cached("bio", MONTH, async (wikidata: string): Promise<Bio
   const page = await get(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
   return page?.extract && page.type === "standard" ? { text: page.extract, url: page.content_urls.desktop.page } : null;
 });
-
-/* ---------- Search ---------- */
-
-const searchArtists = cached("search-artists", WEEK, async (q: string): Promise<Hit[]> =>
-  ((await musicbrainz(`artist?dismax=true&limit=8&query=${encodeURIComponent(q)}`))?.artists ?? [])
-    .map((a: any) => tidy({ id: a.id, title: a.name, sub: a.disambiguation || a.area?.name })));
-
-const searchAlbums = cached("search-albums", WEEK, async (q: string): Promise<Hit[]> =>
-  ((await musicbrainz(`release-group?dismax=true&limit=20&query=${encodeURIComponent(q)}`))?.["release-groups"] ?? [])
-    .filter((g: any) => (g["primary-type"] === "Album" || g["primary-type"] === "EP") && !(g["secondary-types"] ?? []).some((s: string) => SKIP.has(s)))
-    .slice(0, 8)
-    .map((g: any) => ({
-      id: g.id, title: g.title, cover: g.id,
-      sub: [(g["artist-credit"] ?? []).map((c: any) => c.name + (c.joinphrase ?? "")).join(""), g["first-release-date"]?.slice(0, 4)].filter(Boolean).join(", "),
-    })));
-
-export const search = (kind: Kind, query: string) => (kind === "artist" ? searchArtists : searchAlbums)(query.trim().toLowerCase().slice(0, 100));
 
 /* ---------- Old Spotify links ---------- */
 

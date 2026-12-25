@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
-import type { Kind } from "@/lib/ids";
+import { plain, type Kind } from "@/lib/ids";
 import Cover from "./Cover";
 import MusicLink, { remember } from "./MusicLink";
 
@@ -66,7 +66,8 @@ export default function Search() {
     if (e.key === "Escape") return setOpen(false);
     if (e.key === "Enter") {
       const hit = hits[Math.max(active, 0)];
-      if (hit) go(hit);
+      // While it is still searching, Enter only opens what was chosen or is an exact match
+      if (hit && (active >= 0 || state !== "loading" || plain(hit.title) === plain(term))) go(hit);
       return;
     }
     if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !hits.length) return;
