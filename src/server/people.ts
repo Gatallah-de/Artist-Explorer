@@ -17,7 +17,7 @@ export type Person = { name: string; /** Has records of their own, so there is a
 const people = data.people as unknown as Record<string, [name: string, on: string]>;
 const albums = data.albums as unknown as [id: string, title: string, by: string, year: number][];
 
-const ordered = (roles: Iterable<string>) => shortRoles(roles).sort((a, b) => rank(a) - rank(b));
+export const ordered = (roles: Iterable<string>) => shortRoles(roles).sort((a, b) => rank(a) - rank(b));
 
 /** What the index knows, most listened first. "3:0.5,17:2" is album 3 with roles 0 and 5, and album 17 with role 2. */
 export function knownPerson(id: string): Person | undefined {

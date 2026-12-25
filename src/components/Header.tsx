@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Search from "./Search";
 
-const MENU = [["/", "Home"], ["/favorites", "Favourites"], ["/about", "About"]] as const;
+const MENU = [["/explore", "Explore"], ["/favorites", "Favourites"], ["/about", "About"]] as const;
 
 /** Name, menu and search. The home page has its own, larger search. */
 export default function Header() {
@@ -12,7 +12,7 @@ export default function Header() {
     <header className="wrap top">
       <Link href="/" className="brand">Back Cover</Link>
       <nav aria-label="Main">
-        {MENU.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>)}
+        {MENU.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : path.startsWith(`${href}/`) ? "true" : undefined}>{label}</Link>)}
       </nav>
       {path !== "/" && <Search key={path} />}
     </header>

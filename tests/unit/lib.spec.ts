@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import stored from "../../src/data/colours.json" with { type: "json" };
 import { cleanText, saysYears } from "../../src/lib/bio";
 import { contrast, inkOn, themeOf, type Palette } from "../../src/lib/colours";
+import { connect, levelOf, type Graph, type Level } from "../../src/lib/connect";
 import { numberer } from "../../src/lib/credits";
 import { best } from "../../src/lib/find";
 import { isMbid, isSpotifyId, plain } from "../../src/lib/ids";
@@ -51,4 +52,36 @@ test("tells old and new addresses apart", () => {
   expect(isSpotifyId("3yY2gUcIsjMr8hjo51PoJ8")).toBe(true);
   expect(isSpotifyId("12fab6b9-4eaf-33b0-963e-cae03ac332fe")).toBe(false);
   expect(plain("Björk – “Homogénic”!")).toBe("bjork homogenic");
+});
+
+/** People are the rows: album and role level of each credit. */
+function graphOf(credits: [album: number, level: Level][][]): Graph {
+  const albums = Math.max(...credits.flat().map(([a]) => a)) + 1;
+  return {
+    albumsOf: credits.map((all) => new Map(all)),
+    peopleOn: Array.from({ length: albums }, (_, a) => new Map(credits.flatMap((all, p) => all.filter(([b]) => b === a).map(([, level]) => [p, level] as const)))),
+  };
+}
+
+test("the shortest chain goes over musicians, even if one over a designer is shorter", () => {
+  // 0 and 3 share a designer (4), but musicians lead there too, over one more album
+  const graph = graphOf([[[0, 1], [3, 1]], [[0, 1], [1, 1]], [[1, 1], [2, 1]], [[2, 1], [4, 1]], [[3, 3], [4, 3]]]);
+  expect(connect(graph, [0], [3])).toEqual({ level: 1, chains: [{ people: [0, 1, 2, 3], albums: [0, 1, 2] }] });
+});
+
+test("a designer connects two people if nobody else does, and strangers stay apart", () => {
+  const graph = graphOf([[[0, 1]], [[1, 1]], [[0, 3], [1, 3]], [[2, 1]]]);
+  expect(connect(graph, [0], [1])).toEqual({ level: 3, chains: [{ people: [0, 2, 1], albums: [0, 1] }] });
+  expect(connect(graph, [0], [3])).toBeNull();
+});
+
+test("a producer someone asked for counts, and there can be several ways of the same length", () => {
+  const graph = graphOf([[[0, 2], [1, 2]], [[0, 1], [2, 1]], [[1, 1], [2, 1]], [[2, 1]]]);
+  const found = connect(graph, [0], [3])!;
+  expect(found.level).toBe(1);
+  expect(found.chains.map((c) => c.people)).toEqual([[0, 1, 3], [0, 2, 3]]);
+});
+
+test("roles count as playing, studio work or design", () => {
+  expect(["bass guitar", "background vocals", "performer", "producer", "assistant mix", "mastering", "design/illustration"].map(levelOf)).toEqual([1, 1, 1, 2, 2, 3, 3]);
 });

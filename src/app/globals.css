@@ -54,7 +54,9 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 .hits .kind { padding: 8px 16px 2px; font-size: 15px; }
 .hits a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 16px; text-decoration: none; }
 .hits [aria-selected=true] a, .hits a:hover { background: var(--hi); color: var(--hi-ink); }
-.hits a b, .hits a small { display: block; line-height: 1.3; }
+.hits .pick { min-height: 48px; padding: 6px 16px; cursor: pointer; }
+.hits .pick:hover, .hits .pick[aria-selected=true] { background: var(--hi); color: var(--hi-ink); }
+.hits :is(a, .pick) :is(b, small) { display: block; line-height: 1.3; }
 .hits .cover { flex: none; width: 44px; }
 .message { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; }
 
@@ -129,6 +131,28 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 .stripes .sleeve { padding: 24px; }
 .caption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 24px; padding-block: 14px 40px; }
 
+/* How are they connected? */
+.ask { display: grid; gap: 20px; padding-block: 14px 16px; }
+.connect { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; }
+.connect .search { width: auto; }
+.connect input { height: 48px; }
+.connect .told { grid-column: 1 / -1; min-height: 1.5em; }
+.result { display: grid; gap: 16px; justify-items: start; padding-block: 0 20px; }
+.result .actions { align-items: center; }
+.chain li { animation: step .5s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--n) * .3s); }
+[data-back] .chain li { animation: none; }
+.who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; padding-block: 18px; }
+.who a { font-size: clamp(26px, 3.4vw, 44px); font-weight: 800; line-height: 1.1; letter-spacing: -.025em; text-decoration: none; overflow-wrap: anywhere; }
+.who a:hover { text-decoration: underline; }
+.pairs { flex-direction: column; margin-top: 14px; }
+.shared { background: var(--two); color: var(--two-ink); }
+.shared .wrap { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; align-items: center; padding-block: 20px; }
+.shared .line a { text-decoration: none; }
+.shared .line a:hover { text-decoration: underline; }
+.shared dl { display: grid; gap: 6px; margin: 14px 0 0; }
+.shared dt { display: inline; font-weight: 700; }
+.shared dd { display: inline; margin: 0 0 0 .5em; }
+
 /* Sections */
 .two { padding-block: 44px; background: var(--two); color: var(--two-ink); }
 .two h2 { margin-bottom: 14px; }
@@ -188,6 +212,7 @@ body:has(.player) .hits { max-height: clamp(150px, 100dvh - 320px, 560px); }
 footer { padding-block: 28px; font-size: 15px; }
 
 @keyframes rise { from { transform: translateY(101%); } }
+@keyframes step { from { transform: translateY(24px); opacity: 0; } }
 @keyframes come { from { transform: translateY(calc(100% + 80px)); opacity: 0; } }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes wait { to { opacity: .45; } }
@@ -211,6 +236,8 @@ footer { padding-block: 28px; font-size: 15px; }
   .tracks.wide { columns: 1; }
   .covers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .part, .two { padding-block: 32px; }
+  .connect { grid-template-columns: minmax(0, 1fr); }
+  .shared .wrap { grid-template-columns: 112px minmax(0, 1fr); gap: 16px; align-items: start; }
 }
 
 /* On phones the card is as wide as the screen. The button sits on top of its corner, with 44 px to tap */

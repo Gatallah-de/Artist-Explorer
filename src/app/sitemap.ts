@@ -4,5 +4,5 @@ import { knownIds } from "@/server/known";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const { artists, albums } = knownIds();
-  return ["/", "/about", "/privacy", ...artists.map((id) => `/artist/${id}`), ...albums.map((id) => `/album/${id}`)].map((path) => ({ url: SITE_URL + path }));
+  return ["/", "/explore", "/explore/connected", "/about", "/privacy", ...artists.map((id) => `/artist/${id}`), ...albums.map((id) => `/album/${id}`)].map((path) => ({ url: SITE_URL + path }));
 }
