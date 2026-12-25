@@ -62,7 +62,7 @@ The tests open the finished site in a desktop and a phone-sized browser. They us
 
 ## How it was made
 
-I built this with AI tools: Claude Code wrote most of the code and the tests. I decided what it should do and how it should look, and checked the results.
+The first version is from 2025. I reworked it in December 2026 with Claude Code, which wrote most of the new code and the tests. I decided what it should do and how it should look, and checked the results.
 
 ## Licence
 
