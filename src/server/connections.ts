@@ -2,7 +2,7 @@ import "server-only";
 import bandFile from "@/data/bands.json";
 import famous from "@/data/famous.json";
 import data from "@/data/people.json";
-import { connect, levelOf, type Graph, type Level } from "@/lib/connect";
+import { connect, levelOf, mainRoles, type Graph, type Level } from "@/lib/connect";
 import { best, matches, row, type Hit } from "@/lib/find";
 import { didText, joined } from "@/lib/roles";
 import { ordered } from "./people";
@@ -116,7 +116,7 @@ const nameStep = (n: number, of?: Side): NameStep => ({ kind: "name", id: people
 const bandStep = (side: Side): NameStep => ({ kind: "name", id: side.id, name: side.name, band: true });
 function albumStep(at: number, who: number[]): AlbumStep {
   const [id, title, by, year] = albums[at]!;
-  return { kind: "album", id, title, sub: [by, year].filter(Boolean).join(", "), did: who.map((n) => ({ name: people[n]!.name, what: didText(ordered(people[n]!.roles.get(at) ?? [])) })) };
+  return { kind: "album", id, title, sub: [by, year].filter(Boolean).join(", "), did: who.map((n) => ({ name: people[n]!.name, what: didText(mainRoles(ordered(people[n]!.roles.get(at) ?? []))) })) };
 }
 
 const NOTES: Record<Level, string | undefined> = {

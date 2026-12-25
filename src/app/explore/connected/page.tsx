@@ -57,7 +57,7 @@ export default async function ConnectedPage(props: Props) {
             <h2 id="way-h" className="name">{a && b ? `${a.name} and ${b.name}` : "Not in our list"}</h2>
             <p>{!a || !b ? "We don’t have credits for one of these names. Try another one."
               : !found ? "We found no way between them. Our list has about 8,500 albums and doesn’t know everything."
-              : found.line ?? (found.albums === 1 ? "They are on the same album." : `Connected in ${found.albums} albums.`)}</p>
+              : found.line ?? (found.albums === 1 ? "They are on the same album." : `Connected through ${found.albums} albums.`)}</p>
             {found?.note && <p className="bio">{found.note}</p>}
             {found && steps.length > 0 && (
               <div className="actions">

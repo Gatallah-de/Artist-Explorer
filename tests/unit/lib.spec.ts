@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import stored from "../../src/data/colours.json" with { type: "json" };
 import { cleanText, saysYears } from "../../src/lib/bio";
 import { contrast, inkOn, themeOf, type Palette } from "../../src/lib/colours";
-import { connect, levelOf, type Graph, type Level } from "../../src/lib/connect";
+import { connect, levelOf, mainRoles, type Graph, type Level } from "../../src/lib/connect";
 import { numberer } from "../../src/lib/credits";
 import { best } from "../../src/lib/find";
 import { isMbid, isSpotifyId, plain } from "../../src/lib/ids";
@@ -84,4 +84,9 @@ test("a producer someone asked for counts, and there can be several ways of the 
 
 test("roles count as playing, studio work or design", () => {
   expect(["bass guitar", "background vocals", "performer", "producer", "assistant mix", "mastering", "design/illustration"].map(levelOf)).toEqual([1, 1, 1, 2, 2, 3, 3]);
+});
+
+test("a connection names at most three roles, playing and singing first", () => {
+  expect(mainRoles(["vocals", "instrument arranger", "composer", "lyricist", "guitar"])).toEqual(["vocals", "guitar", "instrument arranger"]);
+  expect(mainRoles(["mastering", "producer"])).toEqual(["producer", "mastering"]);
 });

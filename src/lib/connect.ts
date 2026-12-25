@@ -7,6 +7,9 @@ const STUDIO = /^(composer|lyricist|writer|orchestrator|conductor|chorus master|
 export type Level = 1 | 2 | 3;
 export const levelOf = (role: string): Level => (LAST.test(role) ? 3 : STUDIO.test(role) ? 2 : 1);
 
+/** At most three roles, what they played or sang first. */
+export const mainRoles = (roles: string[]) => [...roles].sort((a, b) => levelOf(a) - levelOf(b)).slice(0, 3);
+
 /** Albums come most listened first, so a low number is a well-known album. People and albums are numbers here. */
 export type Graph = { albumsOf: Map<number, Level>[]; peopleOn: Map<number, Level>[] };
 export type Chain = { people: number[]; albums: number[] };
