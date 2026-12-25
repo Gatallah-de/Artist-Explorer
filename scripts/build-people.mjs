@@ -6,8 +6,8 @@
 // Answers are kept in .cache/, so an interrupted run picks up where it stopped. --quick skips MusicBrainz.
 import fs from "node:fs";
 import { createHash } from "node:crypto";
+import { USER_AGENT as UA } from "../src/lib/site.ts";
 
-const UA = "ArtistExplorer/1.0 (https://artist-explorer-gules.vercel.app)";
 const OUT = "src/data/people.json";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const read = (f) => JSON.parse(fs.readFileSync(f, "utf8"));

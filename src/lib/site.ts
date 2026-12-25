@@ -1,4 +1,5 @@
-const LIVE = "https://artist-explorer-gules.vercel.app";
+/** The main address. Change it here (and in the README). */
+const LIVE = "https://back-cover.vercel.app";
 
 /** Public address of the site, without a trailing slash. */
 export const SITE_URL = (
@@ -6,4 +7,4 @@ export const SITE_URL = (
 ).replace(/\/$/, "");
 
 /** MusicBrainz and Wikimedia ask apps to say who they are and how to reach them. */
-export const USER_AGENT = `ArtistExplorer/1.0 (${LIVE})`;
+export const USER_AGENT = `BackCover/1.0 (${LIVE})`;

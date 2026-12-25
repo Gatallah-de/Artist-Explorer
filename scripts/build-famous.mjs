@@ -2,8 +2,8 @@
 // The search uses it for instant suggestions and for albums with very common names.
 // Run: node --env-file=.env.local scripts/build-famous.mjs   (a few minutes, ListenBrainz only)
 import fs from "node:fs";
+import { USER_AGENT as UA } from "../src/lib/site.ts";
 
-const UA = "ArtistExplorer/1.0 (https://artist-explorer-gules.vercel.app)";
 const ALBUMS = 8000;
 const SKIP = new Set(["Compilation", "Live", "Remix", "Demo", "DJ-mix", "Interview", "Audiobook", "Audio drama", "Spokenword", "Field recording"]);
 
