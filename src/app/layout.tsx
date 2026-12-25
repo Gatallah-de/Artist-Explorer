@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Rethink_Sans } from "next/font/google";
 import Header from "@/components/Header";
+import Motion from "@/components/Motion";
 import Player, { SkipToPlayer } from "@/components/Player";
 import { themeCss } from "@/lib/colours";
 import { ConvertFavorites } from "@/lib/favorites";
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Data from <a href="https://musicbrainz.org">MusicBrainz</a> and <a href="https://listenbrainz.org">ListenBrainz</a>, covers from the <a href="https://coverartarchive.org">Cover Art Archive</a>, texts from <a href="https://www.wikipedia.org">Wikipedia</a>. Covers belong to their owners. <Link href="/privacy">Privacy</Link>
         </footer>
         <Player />
+        <Motion />
       </body>
     </html>
   );

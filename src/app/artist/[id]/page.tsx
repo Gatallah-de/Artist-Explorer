@@ -3,6 +3,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import AlbumGrid from "@/components/AlbumGrid";
 import ArtistRecords from "@/components/ArtistRecords";
+import Bio from "@/components/Bio";
 import CleanAddress from "@/components/CleanAddress";
 import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
@@ -14,12 +15,12 @@ import PlayButton, { PlayNote } from "@/components/PlayButton";
 import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
 import { cleanText, saysYears } from "@/lib/bio";
-import { isMbid, isSpotifyId } from "@/lib/ids";
+import { isMbid, isSpotifyId, plain } from "@/lib/ids";
 import { deadline, inTime, within } from "@/server/cache";
-import { coloursOf, knownColours } from "@/server/colours";
-import { knownArtist } from "@/server/known";
-import { getPlayable } from "@/server/spotify";
-import { getArtist, getBio, getSimilar, getTopTracks, type Artist, type Bio, type Release } from "@/server/music";
+import { coloursOf, knownColours, tintOf } from "@/server/colours";
+import { glimpseOf, knownArtist } from "@/server/known";
+import { getPlayable, songList } from "@/server/spotify";
+import { getArtist, getBio, getSimilar, getTopTracks, type Artist, type Bio as Text, type Release } from "@/server/music";
 
 export const maxDuration = 60;
 
@@ -49,13 +50,14 @@ export default async function ArtistPage({ params, searchParams }: Props) {
   getTopTracks(id).catch(() => undefined);
   getSimilar(id).catch(() => undefined);
   // A short head start: if the data is quick, the page arrives complete and with the right status code.
-  if ((await within(getArtist(id), 200)) === null) notFound();
-  const known = knownArtist(id);
+  const quick = await within(getArtist(id), 200);
+  if (quick === null) notFound();
+  const known = glimpseOf("artist", id);
   return (
     <>
       <CleanAddress />
-      <Suspense fallback={<Loading id={id} known={known} colours={knownColours([known?.cover])} later={coloursOf([known?.cover], until)} what="albums and songs" />}>
-        <ArtistView id={id} until={until} />
+      <Suspense fallback={<Loading id={id} page="artist" known={known} colours={knownColours([known?.cover])} later={coloursOf([known?.cover], until)} what="albums and songs" />}>
+        <ArtistView id={id} until={until} waited={!quick} />
       </Suspense>
     </>
   );
@@ -64,7 +66,7 @@ export default async function ArtistPage({ params, searchParams }: Props) {
 /** "1998-03" as a fraction of years, to space the stripes. */
 const years = (r: Release) => Date.parse(r.date!.length === 4 ? `${r.date}-07-01` : r.date!) / 31_556_952_000;
 
-async function ArtistView({ id, until }: { id: string; until: number }) {
+async function ArtistView({ id, until, waited }: { id: string; until: number; waited: boolean }) {
   let artist: Artist | null;
   try {
     artist = await inTime(getArtist(id), until);
@@ -101,47 +103,50 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
     return { id: a.id, title: a.title, sub: `${name}, ${a.year}`, wide: next ? Math.max(0.25, Math.round((years(next) - years(a)) * 100) / 100) : 1 };
   });
   const ids = list.map((a) => a.id);
+  // What isn't there yet gets a place of fixed size, or goes to the end: nothing may push the page around
+  const [bioNow, similarNow] = await Promise.all([within(bio, waited ? 0 : 60), within(getSimilar(id), waited ? 0 : 60)]);
+  const late = waited || bioNow === undefined;
+  const albumOf = (title?: string) => list.find((a) => title && plain(a.title) === plain(title))?.id;
   const span = list.length > 1 ? `${list[0]!.year} to ${list.at(-1)!.year}. The wider the stripe, the longer until the next one.` : "";
 
   return (
     <>
       <ArtistRecords items={items} first={cover} colours={knownColours(ids)} later={coloursOf(ids, until)} years={span}>
         <h1 className="name">{name}</h1>
-        <p><Suspense fallback={facts()}><Facts bio={bio} life={{ group, begin, end }} facts={facts} /></Suspense></p>
-        <Suspense fallback={<Lines count={3}>Loading the text from Wikipedia</Lines>}>
-          <About name={name} bio={bio} />
-        </Suspense>
+        <p className={late ? "facts" : undefined}><Suspense fallback={facts()}><Facts bio={bio} life={{ group, begin, end }} facts={facts} /></Suspense></p>
+        {late ? (
+          <div className="about"><Suspense fallback={<Lines count={5}>Loading the text from Wikipedia</Lines>}><About name={name} bio={bio} fit /></Suspense></div>
+        ) : <About name={name} bio={bio} />}
         <FavButton kind="artist" id={id} title={name} cover={cover} />
       </ArtistRecords>
-      <Suspense><Similar id={id} until={until} /></Suspense>
+      {similarNow && <Similar id={id} until={until} />}
       <div className="wrap part split">
         {list.length === 0 ? (
           <section><h2>Albums</h2><p>MusicBrainz lists no albums for {name}.</p></section>
         ) : (
-          <AlbumGrid title={artist.albums.length ? "Albums" : "EPs"} albums={list.map((a) => ({ id: a.id, title: a.title, sub: `${name}, ${a.year}`, year: a.year, plays: a.plays }))} />
+          <AlbumGrid title={artist.albums.length ? "Albums" : "EPs"} albums={list.map((a) => ({ id: a.id, title: a.title, sub: `${name}, ${a.year}`, year: a.year, plays: a.plays, tint: tintOf(a.id) }))} />
         )}
-        <Suspense fallback={<section><h2>Most played songs</h2><Lines>Loading the songs</Lines></section>}><TopTracks id={id} name={name} until={until} /></Suspense>
+        <Suspense fallback={<section><h2>Most played songs</h2><Lines>Loading the songs</Lines></section>}><TopTracks id={id} name={name} until={until} albumOf={albumOf} /></Suspense>
       </div>
+      {!similarNow && <Suspense><Similar id={id} until={until} /></Suspense>}
     </>
   );
 }
 
-type MaybeBio = Promise<Bio | null | undefined>;
+type MaybeBio = Promise<Text | null | undefined>;
 
 /** Our own years, unless the text from Wikipedia gives them: the two often disagree. */
 async function Facts({ bio, life, facts }: { bio: MaybeBio; life: Parameters<typeof saysYears>[1]; facts: (years: { begin: boolean; end: boolean }) => string }) {
   return facts(saysYears((await bio)?.text ?? "", life));
 }
 
-async function About({ name, bio: loading }: { name: string; bio: MaybeBio }) {
+/** `fit`: into a place of fixed size, with a button for the rest. */
+async function About({ name, bio: loading, fit = false }: { name: string; bio: MaybeBio; fit?: boolean }) {
   const bio = await loading;
   if (bio === undefined) return <TryAgain>The text from Wikipedia didn’t load.</TryAgain>;
   if (!bio) return <p>There is no Wikipedia article about {name}.</p>;
-  return (
-    <p className="bio">
-      {bio.text} <small>From <a href={bio.url}>Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a></small>
-    </p>
-  );
+  const text = <p className="bio">{bio.text} <small>From <a href={bio.url}>Wikipedia</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a></small></p>;
+  return fit ? <Bio>{text}</Bio> : text;
 }
 
 async function Similar({ id, until }: { id: string; until: number }) {
@@ -157,9 +162,9 @@ async function Similar({ id, until }: { id: string; until: number }) {
   );
 }
 
-async function TopTracks({ id, name, until }: { id: string; name: string; until: number }) {
+async function TopTracks({ id, name, until, albumOf }: { id: string; name: string; until: number; albumOf: (title?: string) => string | undefined }) {
   const tracks = await inTime(getTopTracks(id), until).catch(() => null);
-  const spotify = inTime(getPlayable(name, JSON.stringify((tracks ?? []).map((t) => [t.title, t.album ?? ""]))), until).catch(() => []);
+  const spotify = inTime(getPlayable(name, songList(tracks ?? [])), until).catch(() => []);
   const longest = Math.max(1, ...(tracks ?? []).map((t) => t.ms ?? 0));
   return (
     <section aria-labelledby="tracks-h">
@@ -172,7 +177,7 @@ async function TopTracks({ id, name, until }: { id: string; name: string; until:
         <>
         <PlayNote ids={spotify} />
         <ol className="tracks">
-          {tracks.map((t, i) => <TrackRow key={t.id} n={i + 1} title={t.title} sub={t.album} ms={t.ms} longest={longest}><PlayButton ids={spotify} at={i} title={t.title} /></TrackRow>)}
+          {tracks.map((t, i) => <TrackRow key={t.id} n={i + 1} title={t.title} sub={t.album} ms={t.ms} longest={longest}><PlayButton ids={spotify} at={i} title={t.title} album={albumOf(t.album)} /></TrackRow>)}
         </ol>
         </>
       )}

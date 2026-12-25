@@ -1,4 +1,5 @@
 import "server-only";
+import famous from "@/data/famous.json";
 import data from "@/data/known.json";
 import seeds from "@/data/seeds.json";
 import type { Kind } from "@/lib/ids";
@@ -16,6 +17,15 @@ export const SEEDS = seeds;
 export const knownMbid = (kind: Kind, spotifyId: string) => fromSpotify.get(`${kind}:${spotifyId}`);
 export const knownArtist = (id: string) => artists[id] && { title: artists[id][0], cover: seeds.find((s) => s.id === id)?.cover };
 export const knownAlbum = (id: string) => albums[id] && { title: albums[id][0], sub: albums[id][1], cover: id };
+// Names of artists and albums that have no other data here
+const names = new Map<string, { title: string; sub?: string }>([
+  ...(famous.artists as [string, string, number][]).map(([id, title]) => [id, { title }] as const),
+  ...(famous.albums as [string, string, string, number, number][]).map(([id, title, sub]) => [id, { title, sub }] as const),
+]);
+/** Whatever we can show at once about an artist or album. */
+export const glimpseOf = (kind: Kind, id: string): { title: string; sub?: string; cover?: string | undefined } | undefined =>
+  (kind === "artist" ? knownArtist(id) : knownAlbum(id)) ?? (names.has(id) ? { ...names.get(id)!, ...(kind === "album" ? { cover: id } : {}) } : undefined);
+
 export const knownIds = () => ({ artists: Object.keys(artists), albums: Object.keys(albums) });
 
 export type Hit = { id: string; title: string; sub?: string; cover?: string };

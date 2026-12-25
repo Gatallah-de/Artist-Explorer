@@ -11,7 +11,7 @@ import type { Palettes } from "@/lib/colours";
 import { isMbid } from "@/lib/ids";
 import { joined } from "@/lib/roles";
 import { deadline, inTime, within } from "@/server/cache";
-import { coloursOf, knownColours } from "@/server/colours";
+import { coloursOf, knownColours, tintOf } from "@/server/colours";
 import { getCreditsOf, getPerson, knownPerson, type Full, type Person, type Work } from "@/server/people";
 
 export const maxDuration = 60;
@@ -41,7 +41,7 @@ export default async function PersonPage({ params, searchParams }: Props) {
   const later = coloursOf([cover], until);
   const shared = { id, came: isMbid(from), cover, until, later };
   return (
-    <Suspense fallback={known ? <View {...shared} person={known}><Lines count={2}>Loading the other albums</Lines></View> : <Loading id={id} colours={{}} later={Promise.resolve({})} what="albums" />}>
+    <Suspense fallback={known ? <View {...shared} person={known}><Lines count={2}>Loading the other albums</Lines></View> : <Loading id={id} page="person" colours={{}} later={Promise.resolve({})} what="albums" />}>
       <Complete {...shared} known={known} loading={inTime(loading, until).then((p) => p && others(p), () => undefined)} />
     </Suspense>
   );
@@ -60,7 +60,7 @@ async function Complete({ known, loading, ...shared }: Shared & { known: Person 
   }
   const again = <TryAgain>{known ? "These are the best-known albums. The rest didn’t load, because the music database is busy right now." : "The music database is busy right now."}</TryAgain>;
   if (known) return <View {...shared} person={known}>{again}</View>;
-  return <Loading id={shared.id} known={{ title: "This page didn’t load" }} colours={{}} later={Promise.resolve({})} what="albums" instead={again} />;
+  return <Loading id={shared.id} page="person" known={{ title: "This page didn’t load" }} colours={{}} later={Promise.resolve({})} what="albums" instead={again} />;
 }
 
 /** At most six roles: some people play a dozen instruments on one album. */
@@ -93,7 +93,7 @@ function View({ id, came, person, cover, later, children }: Shared & { person: P
         <div className="wrap part">
           <AlbumGrid title={came ? "Other albums" : "Albums"} albums={works.map((w) => {
             const sub = [w.by, w.year].filter(Boolean).join(", ");
-            return { id: w.id, title: w.title, sub, line: sub, did: did(w), year: w.year, plays: w.plays };
+            return { id: w.id, title: w.title, sub, line: sub, did: did(w), tint: tintOf(w.id), year: w.year, plays: w.plays };
           })} sorted />
         </div>
       )}

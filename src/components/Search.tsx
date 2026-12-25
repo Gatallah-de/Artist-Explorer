@@ -1,87 +1,113 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { ahead } from "@/lib/ahead";
+import { answer, best, matches, unpack, type Hit, type Result, type Row as Known } from "@/lib/find";
 import { plain, type Kind } from "@/lib/ids";
+import { leave } from "@/lib/motion";
 import Cover from "./Cover";
 import MusicLink, { remember } from "./MusicLink";
 
-type Hit = { id: string; title: string; sub?: string; cover?: string };
-type Result = { artists: Hit[]; albums: Hit[]; first: Kind };
 type Row = Hit & { kind: Kind };
 type State = "idle" | "loading" | "done" | "busy";
 
 const EMPTY: Result = { artists: [], albums: [], first: "artist" };
 
+// The best-known names, about 165 KB. Loaded when someone first clicks into the search.
+let names: Promise<void> | undefined;
+let index: Record<Kind, Known[]> | undefined;
+const loadNames = () => (names ??= fetch("/find.json").then((r) => r.json()).then((p) => { index = unpack(p); }).catch(() => { names = undefined; }));
+
+function lookUp(term: string): Result {
+  if (!index || term.length < 2) return EMPTY;
+  const list = (kind: Kind) => best(kind, term, matches(index![kind], term), (c) => c.people ?? 0);
+  return answer(list("artist"), list("album"));
+}
+const size = (r: Result) => r.artists.length + r.albums.length;
+
+const toRows = (r: Result): [string, Row[]][] => {
+  const artists: [string, Row[]] = ["Artists", r.artists.map((h) => ({ ...h, kind: "artist" }))];
+  const albums: [string, Row[]] = ["Albums", r.albums.map((h) => ({ ...h, kind: "album" }))];
+  return r.first === "album" ? [albums, artists] : [artists, albums];
+};
+
 export default function Search({ large = false }: { large?: boolean }) {
   const router = useRouter();
   const uid = useId();
   const [q, setQ] = useState("");
-  const [result, setResult] = useState(EMPTY);
+  const [known, setKnown] = useState(EMPTY); // from the list in the browser, at once
+  const [found, setFound] = useState(EMPTY); // from the server
+  const list = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<State>("idle");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [attempt, setAttempt] = useState(0);
   const term = q.trim();
 
-  useEffect(() => {
+  const type = (value: string) => {
+    setQ(value);
+    setOpen(true);
+    if (value.trim() === term) return;
+    setKnown(lookUp(value.trim()));
+    setFound(EMPTY);
     setActive(-1);
-    if (term.length < 2) {
-      setResult(EMPTY);
-      setState("idle");
-      return;
-    }
+  };
+
+  useEffect(() => {
+    if (term.length < 2) return setState("idle");
     const control = new AbortController();
-    const url = `/api/search?q=${encodeURIComponent(term)}`;
-    let complete = false;
+    let answered = false;
     setState("loading");
-    // Well-known names first, then everything MusicBrainz finds
-    const quick = setTimeout(async () => {
+    // Typed before the names were there. Too late if there are already results on the screen.
+    if (!index) void loadNames().then(() => { if (!answered && !control.signal.aborted) setKnown(lookUp(term)); });
+    const timer = setTimeout(async () => {
       try {
-        const known: Result = await (await fetch(`${url}&known=1`, { signal: control.signal })).json();
-        if (!complete) setResult(known);
-      } catch {}
-    }, 80);
-    const full = setTimeout(async () => {
-      try {
-        const res = await fetch(url, { signal: control.signal });
+        const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: control.signal });
         const all: Result = await res.json();
-        complete = true;
-        setResult(all);
+        answered = true;
+        setFound(all);
         setState(res.ok ? "done" : "busy");
       } catch {
         if (!control.signal.aborted) setState("busy");
       }
-    }, 450);
+    }, 350);
     return () => {
       control.abort();
-      clearTimeout(quick);
-      clearTimeout(full);
+      clearTimeout(timer);
     };
   }, [term, attempt]);
 
-  const artists: Row[] = result.artists.map((h) => ({ ...h, kind: "artist" }));
-  const albums: Row[] = result.albums.map((h) => ({ ...h, kind: "album" }));
-  const groups = (result.first === "album" ? [["Albums", albums], ["Artists", artists]] : [["Artists", artists], ["Albums", albums]]) as [string, Row[]][];
+  // Results from the server go below, so nothing moves under the finger
+  const groups = toRows(size(known) ? known : found);
+  if (size(known)) {
+    const there = new Set(groups.flatMap(([, rows]) => rows.map((r) => r.id)));
+    groups.push(["More", toRows(found).flatMap(([, rows]) => rows).filter((r) => !there.has(r.id))]);
+  }
   const rows = groups.flatMap(([, list]) => list);
 
-  const go = (row: Row) => {
+  const go = (row: Row, i: number) => {
+    const href = `/${row.kind}/${row.id}`;
     remember(row.id, row);
+    leave(list.current?.querySelectorAll("[role=option]")[i], href);
     setOpen(false);
-    router.push(`/${row.kind}/${row.id}`);
+    router.push(href);
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") return setOpen(false);
     if (e.key === "Enter") {
-      const row = rows[Math.max(active, 0)];
+      const at = Math.max(active, 0);
+      const row = rows[at];
       // While it is still searching, Enter only opens what was chosen or is an exact match
-      if (row && (active >= 0 || state !== "loading" || plain(row.title) === plain(term))) go(row);
+      if (row && (active >= 0 || state !== "loading" || plain(row.title) === plain(term))) go(row, at);
       return;
     }
     if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !rows.length) return;
     e.preventDefault();
     setOpen(true);
-    setActive((i) => (e.key === "ArrowDown" ? (i + 1) % rows.length : (i <= 0 ? rows.length : i) - 1));
+    const next = e.key === "ArrowDown" ? (active + 1) % rows.length : (active <= 0 ? rows.length : active) - 1;
+    setActive(next);
+    void ahead(router, `/${rows[next]!.kind}/${rows[next]!.id}`);
   };
 
   const message =
@@ -94,8 +120,8 @@ export default function Search({ large = false }: { large?: boolean }) {
       <input
         type="search"
         value={q}
-        onChange={(e) => { setQ(e.target.value); setOpen(true); }}
-        onFocus={() => setOpen(true)}
+        onChange={(e) => type(e.target.value)}
+        onFocus={() => { setOpen(true); void loadNames(); }}
         onKeyDown={onKeyDown}
         placeholder="Artist or album"
         aria-label="Artist or album"
@@ -106,7 +132,7 @@ export default function Search({ large = false }: { large?: boolean }) {
         autoComplete="off"
       />
       <div className="hits" hidden={!open || term.length < 2}>
-        <div id={`${uid}-list`} role="listbox" aria-label="Results">
+        <div ref={list} id={`${uid}-list`} role="listbox" aria-label="Results">
           {groups.map(([name, list]) => list.length > 0 && (
             <div key={name} role="group" aria-label={name}>
               <p className="kind" aria-hidden>{name}</p>

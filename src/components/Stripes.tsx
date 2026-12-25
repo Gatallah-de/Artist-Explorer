@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { luminance, type Palettes } from "@/lib/colours";
 import type { Kind } from "@/lib/ids";
 import Cover from "./Cover";
@@ -7,6 +7,7 @@ import MusicLink from "./MusicLink";
 
 export type Item = { id: string; kind?: Kind; title: string; sub?: string; cover?: string | undefined; /** Width compared to the others */ wide?: number };
 
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const REST = 150; // ms the mouse has to rest on a stripe before it opens
 
 type Props = { items: Item[]; on: string; onPick: (id: string) => void; colours: Palettes; label: string };
@@ -16,6 +17,22 @@ export default function Stripes({ items, on, onPick, colours, label }: Props) {
   const timer = useRef<number>(undefined);
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // The stripes take their new places at once and glide there from the old ones, without layout work on the way
+  const places = useRef<Map<string, [left: number, width: number]>>(undefined);
+  useBeforePaint(() => {
+    const all = [...(list.current?.children ?? [])] as HTMLElement[];
+    const before = places.current;
+    const now = new Map(all.map((li) => [li.dataset.id!, [li.offsetLeft, li.offsetWidth] as [number, number]]));
+    places.current = now;
+    if (!before || all.length > 80 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const li of all) {
+      const [left, width] = now.get(li.dataset.id!)!;
+      const old = before.get(li.dataset.id!);
+      if (!old || !width || (old[0] === left && old[1] === width)) continue;
+      li.animate({ transform: [`translateX(${old[0] - left}px) scaleX(${old[1] / width})`, "none"] }, { duration: 300, easing: "cubic-bezier(.3, 0, .1, 1)" });
+    }
+  }, [on]);
 
   // Keep the open record in sight on narrow screens, without moving the page
   useEffect(() => {
@@ -28,16 +45,17 @@ export default function Stripes({ items, on, onPick, colours, label }: Props) {
   }, [on]);
 
   return (
-    <ul ref={list} className="stripes" aria-label={label}>
-      {items.map((r) => {
+    <ul ref={list} className="stripes" aria-label={label} style={{ "--gap": `${Math.min(24, 240 / items.length)}ms` } as CSSProperties}>
+      {items.map((r, n) => {
         const cover = r.cover ?? (r.kind === "artist" ? undefined : r.id);
         const palette = cover ? colours[cover] : null;
         const open = r.id === on;
         return (
           <li
             key={r.id}
+            data-id={r.id}
             data-on={open || undefined}
-            style={{ "--wide": r.wide ?? 1 } as CSSProperties}
+            style={{ "--wide": r.wide ?? 1, "--n": n } as CSSProperties}
             onPointerEnter={(e) => {
               if (e.pointerType !== "mouse") return;
               window.clearTimeout(timer.current);

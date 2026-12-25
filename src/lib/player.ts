@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "react";
 
 /** `versions` are Spotify IDs, best first; `id` is the first of them. */
-export type Song = { id: string; title: string; versions: string[] };
+export type Song = { id: string; title: string; versions: string[]; /** Album it is on, if we know it */ album?: string | undefined };
 /** failed: Spotify didn't load. silent: it did, but can't play this song. `silent` songs lose their button. */
 type State = { song: Song | null; status: "loading" | "ready" | "failed" | "silent"; paused: boolean; silent: Set<string> };
 
@@ -12,7 +12,7 @@ type Controller = {
   play(): void;
   togglePlay(): void;
   destroy(): void;
-  addListener(event: string, run: (e: { data: { isPaused: boolean } }) => void): void;
+  addListener(event: string, run: (e: { data: { isPaused: boolean; position: number; duration: number } }) => void): void;
 };
 type Api = { createController(el: HTMLElement, options: object, done: (c: Controller) => void): void };
 
@@ -31,6 +31,19 @@ const listeners = new Set<() => void>();
 function set(next: Partial<State>) {
   state = { ...state, ...next };
   listeners.forEach((run) => run());
+}
+
+/** How far the current song is, from 0 to 1, as Spotify reports it about once a second. */
+let progress = 0;
+const followers = new Set<(progress: number) => void>();
+function setProgress(next: number) {
+  progress = next;
+  followers.forEach((run) => run(next));
+}
+export function followProgress(run: (progress: number) => void) {
+  run(progress);
+  followers.add(run);
+  return () => void followers.delete(run);
 }
 
 export const usePlayer = () =>
@@ -61,6 +74,7 @@ export function play(song: Song) {
   if (state.song?.id === song.id && state.status === "ready") return controller?.togglePlay();
   const loading = state.song && state.status === "loading" && !controller;
   version = 0;
+  setProgress(0);
   set({ song, status: "loading", paused: true });
   if (controller) load();
   else if (!loading) void open();
@@ -121,7 +135,10 @@ async function open() {
       });
       c.addListener("error", () => { if (mine === visit) nextVersion(); });
       c.addListener("playback_update", (e) => {
-        if (mine === visit && e.data.isPaused !== state.paused) set({ paused: e.data.isPaused });
+        if (mine !== visit) return;
+        // A loaded song without a length is still on its way
+        if (state.status === "ready" && e.data.duration > 0) setProgress(Math.min(1, e.data.position / e.data.duration));
+        if (e.data.isPaused !== state.paused) set({ paused: e.data.isPaused });
       });
     });
     watch();
