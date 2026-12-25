@@ -4,7 +4,7 @@ Formerly Artist Explorer.
 
 Look up an artist or album and see who played on it: https://back-cover.vercel.app
 
-An album page lists the tracks and everyone in the credits, from the singer to the person who designed the cover. Click a name to see their other albums. An artist page shows the albums, the most played songs and similar artists. Every page takes its colours from the album cover.
+An album page lists the tracks and everyone in the credits, from the singer to the person who designed the cover. Click a name to see their other albums. An artist page shows the albums, the most played songs and similar artists. Album and artist pages take their colours from the covers.
 
 Under [Explore](https://back-cover.vercel.app/explore), pick two people or bands and see which albums connect them: who played on the first record, met someone there, and so on. It only uses the lists stored with the site, so it answers right away, but it doesn't know everything.
 

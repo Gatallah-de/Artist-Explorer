@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import AlbumGrid from "@/components/AlbumGrid";
 import Cover from "@/components/Cover";
+import Fitted from "@/components/Fitted";
 import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
 import { LatePaint } from "@/components/Paint";
@@ -72,7 +73,7 @@ function View({ id, came, person, cover, later, children }: Shared & { person: P
       <LatePaint id={cover ?? ""} colours={knownColours([cover])} later={later} />
       <div className="wrap hero small">
         <div className="say">
-          <h1 className="name">{name}</h1>
+          <h1 className="name"><Fitted>{name}</Fitted></h1>
           {!children && <p>{works.length ? `In the credits of ${person.more ? "at least " : ""}${count}.` : `MusicBrainz has no ${came ? "other " : ""}albums with ${name} yet.`}</p>}
           {artist && <p><MusicLink kind="artist" id={id} title={name}>{name}’s own records</MusicLink></p>}
           {children}

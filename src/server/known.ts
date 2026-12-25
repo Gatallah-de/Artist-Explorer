@@ -30,5 +30,5 @@ export const knownIds = () => ({ artists: Object.keys(artists), albums: Object.k
 
 export type Hit = { id: string; title: string; sub?: string; cover?: string };
 
-/** One record of each artist on the home page. */
+/** One record of each artist on the home page. Their order in seeds.json is chosen so that neighbouring stripes go together. */
 export const homeRecords = () => seeds.map(({ name, cover, title, year }) => ({ id: cover, title, sub: `${name}, ${year}` }));

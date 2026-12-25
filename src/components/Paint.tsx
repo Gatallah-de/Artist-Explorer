@@ -1,18 +1,31 @@
 "use client";
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
-import { themeCss, themeOf, type Palette, type Palettes } from "@/lib/colours";
+import { DARK, DAY, NIGHT, themeCss, themeOf, type Palette, type Palettes } from "@/lib/colours";
 import { keepPalettes, recolour, usePalettes } from "@/lib/motion";
 
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-/** Gives the whole page the colours of a cover, for as long as this is on the page. */
+/** Gives the whole page the colours of a cover, or the site's own, for as long as this is on the page. */
 export default function Paint({ palette }: { palette?: Palette | null | undefined }) {
-  const { bg } = themeOf(palette);
-  useBeforePaint(() => recolour(bg), [bg]);
+  const bg = palette?.length ? themeOf(palette).bg : undefined;
+  useBeforePaint(() => {
+    if (bg) return recolour(bg);
+    const dark = matchMedia(DARK);
+    const own = () => recolour(dark.matches ? NIGHT.bg : DAY.bg);
+    own();
+    dark.addEventListener("change", own);
+    return () => dark.removeEventListener("change", own);
+  }, [bg]);
   return (
     <>
       <style>{themeCss(palette)}</style>
-      <meta name="theme-color" content={bg} />
+      {bg ? <meta name="theme-color" content={bg} /> : (
+        <>
+          {/* Browsers take the first one that fits */}
+          <meta name="theme-color" media={DARK} content={NIGHT.bg} />
+          <meta name="theme-color" content={DAY.bg} />
+        </>
+      )}
     </>
   );
 }

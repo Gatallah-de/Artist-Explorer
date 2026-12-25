@@ -1,7 +1,7 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
 import { extract, SIDE } from "./palette";
-import { bandsOf, contrast, inkOn, themeOf, type Palette, type Palettes } from "./colours";
+import { bandsOf, contrast, pageInk, themeOf, type Palette, type Palettes } from "./colours";
 
 /**
  * The movement between two pages: the clicked cover glides to its place on the next page while
@@ -252,7 +252,7 @@ export function arrive() {
 }
 
 type Wait = (part: HTMLElement) => number;
-const readable = (next: string, old: string) => contrast(inkOn(next), old) >= 4.5;
+const readable = (next: string, old: string) => contrast(pageInk(next), old) >= 4.5;
 
 /** Hides text and returns what shows it again, each part after so many milliseconds. */
 function holdText(parts: HTMLElement[]) {
@@ -413,8 +413,8 @@ export function recolour(bg: string) {
   if (!old || trip || still()) return;
   fade(old).finish();
   // The fade starts fast: it is halfway after a third of its time, and that is when the text takes its new colour
-  const ink = inkOn(old);
-  if (ink !== inkOn(bg)) document.documentElement.animate({ "--ink": [ink, ink] } as PropertyIndexedKeyframes, FADE / 3);
+  const ink = pageInk(old);
+  if (ink !== pageInk(bg)) document.documentElement.animate({ "--ink": [ink, ink] } as PropertyIndexedKeyframes, FADE / 3);
 }
 
 /* ---------- Coming back to a page as it was left ---------- */

@@ -1,94 +1,10 @@
 [
   {
-    "id": "40f5d9e4-2de7-4f2d-ad41-e31a9a9fea27",
-    "name": "The Smiths",
-    "cover": "d8dde278-482c-3cc8-a530-fea70476f3a5",
-    "title": "The Queen Is Dead",
-    "year": 1986
-  },
-  {
-    "id": "7999a8a1-6cbd-4453-8dd4-ebd03a10e44f",
-    "name": "Cavetown",
-    "cover": "a780b6a1-7047-42c3-94c3-94e202f9f1c2",
-    "title": "Sleepyhead",
-    "year": 2020
-  },
-  {
-    "id": "fa58cf24-0e44-421d-8519-8bf461dcfaa5",
-    "name": "Mitski",
-    "cover": "18564a20-d557-4f7c-81e7-8d1d40a1be55",
-    "title": "Be the Cowboy",
-    "year": 2018
-  },
-  {
-    "id": "000fc734-b7e1-4a01-92d1-f544261b43f5",
-    "name": "Cocteau Twins",
-    "cover": "12fab6b9-4eaf-33b0-963e-cae03ac332fe",
-    "title": "Heaven or Las Vegas",
-    "year": 1990
-  },
-  {
-    "id": "287cb25a-9b05-474c-9ad1-38046a46c37f",
-    "name": "Strawberry Guy",
-    "cover": "80c4e4c3-02a9-4daa-aae8-47180b46e7a2",
-    "title": "Sun Outside My Window",
-    "year": 2021
-  },
-  {
-    "id": "38f0c7ac-46eb-49ca-b3ab-c785ccd05a60",
-    "name": "TV Girl",
-    "cover": "a7e457e6-4124-4cb5-9f2a-8c35a30835a3",
-    "title": "French Exit",
-    "year": 2014
-  },
-  {
-    "id": "01d3c51b-9b98-418a-8d8e-37f6fab59d8c",
-    "name": "Sufjan Stevens",
-    "cover": "1fb75447-c513-38c4-ad8f-1bfc441aa74c",
-    "title": "Illinois",
-    "year": 2005
-  },
-  {
-    "id": "437a0e49-c6ae-42f6-a6c1-84f25ed366bc",
-    "name": "Bon Iver",
-    "cover": "187935b5-a0a4-3e6f-9684-48b67a5190a1",
-    "title": "For Emma, Forever Ago",
-    "year": 2007
-  },
-  {
-    "id": "f2492c31-54a8-4347-a1fc-f81f72873bbf",
-    "name": "Mac DeMarco",
-    "cover": "99c195d6-0247-48d0-83ab-640ecca7a74f",
-    "title": "Salad Days",
-    "year": 2014
-  },
-  {
-    "id": "680a0350-cee3-49d4-a85d-7c9f4657fb97",
-    "name": "Current Joys",
-    "cover": "0f580540-2d1d-472c-a3e5-3b5be9064144",
-    "title": "Voyager",
-    "year": 2021
-  },
-  {
-    "id": "5c775281-10a1-47d0-8665-5f9ac908ded6",
-    "name": "Dream, Ivory",
-    "cover": "d19a0fdf-0bde-4818-9001-0cbd244bd07a",
-    "title": "When You Come Back I Have So Much To Tell You",
-    "year": 2025
-  },
-  {
-    "id": "1cd29ccb-f9a7-402e-a1fd-5d812530cdb5",
-    "name": "Take Care",
-    "cover": "359e484d-0bbb-4ac5-90c6-62470078368c",
-    "title": "Alive",
-    "year": 2023
-  },
-  {
-    "id": "be3d25df-a4e1-4aae-9c8c-3b5375dbb81b",
-    "name": "sign crushes motorist",
-    "cover": "e3139122-4c0f-4a2e-90a7-c021b21cba72",
-    "title": "Can you Stay",
-    "year": 2026
+    "id": "70923a5d-d3ba-4ef7-9064-ea5f709aa076",
+    "name": "Have a Nice Life",
+    "cover": "bb449522-eefd-3d7e-b712-b2cf7e9de0b1",
+    "title": "Deathconsciousness",
+    "year": 2008
   },
   {
     "id": "a63a5c27-aae4-40b3-86c7-527496bfeeb9",
@@ -98,20 +14,6 @@
     "year": 2022
   },
   {
-    "id": "48e192d4-3d0a-4c3e-b3b0-2c42f50e0db9",
-    "name": "German Error Message",
-    "cover": "793b180b-6a43-4309-9935-e73d053b1613",
-    "title": "German Error Message",
-    "year": 2024
-  },
-  {
-    "id": "eb6de5f6-98f8-4b5a-bfdc-f87fa4936baa",
-    "name": "Kavinsky",
-    "cover": "d8b70a79-a964-4baf-8567-5c3e95cb2734",
-    "title": "OutRun",
-    "year": 2013
-  },
-  {
     "id": "5441c29d-3602-4898-b1a1-b77fa23b8e50",
     "name": "David Bowie",
     "cover": "6c9ae3dd-32ad-472c-96be-69d0a3536261",
@@ -119,11 +21,11 @@
     "year": 1972
   },
   {
-    "id": "6d7b7cd4-254b-4c25-83f6-dd20f98ceacd",
-    "name": "M83",
-    "cover": "5f898a60-acc5-48fc-a11b-2926084c0924",
-    "title": "Hurry Up, We’re Dreaming",
-    "year": 2011
+    "id": "4163b62b-c043-4eb0-8af2-0e7e1362afa6",
+    "name": "ESPRIT 空想",
+    "cover": "7b456549-c339-4eaa-ae56-e67ae63acac4",
+    "title": "200% Electronica",
+    "year": 2017
   },
   {
     "id": "c485632c-b784-4ee9-8ea1-c5fb365681fc",
@@ -133,17 +35,108 @@
     "year": 2007
   },
   {
-    "id": "e0e1db18-f7ba-4dee-95ff-7ae8cf545460",
-    "name": "Kid Cudi",
-    "cover": "1b4bb003-db4c-4858-84ec-817aaca09501",
-    "title": "Man on the Moon: The End of Day",
-    "year": 2009
+    "id": "fa58cf24-0e44-421d-8519-8bf461dcfaa5",
+    "name": "Mitski",
+    "cover": "18564a20-d557-4f7c-81e7-8d1d40a1be55",
+    "title": "Be the Cowboy",
+    "year": 2018
+  },
+  {
+    "id": "f2492c31-54a8-4347-a1fc-f81f72873bbf",
+    "name": "Mac DeMarco",
+    "cover": "99c195d6-0247-48d0-83ab-640ecca7a74f",
+    "title": "Salad Days",
+    "year": 2014
+  },
+  {
+    "id": "7999a8a1-6cbd-4453-8dd4-ebd03a10e44f",
+    "name": "Cavetown",
+    "cover": "a780b6a1-7047-42c3-94c3-94e202f9f1c2",
+    "title": "Sleepyhead",
+    "year": 2020
+  },
+  {
+    "id": "eb6de5f6-98f8-4b5a-bfdc-f87fa4936baa",
+    "name": "Kavinsky",
+    "cover": "d8b70a79-a964-4baf-8567-5c3e95cb2734",
+    "title": "OutRun",
+    "year": 2013
+  },
+  {
+    "id": "ca1dcba2-792c-4550-abf2-7b45396e81ca",
+    "name": "bôa",
+    "cover": "38174604-0631-381b-a67b-5ce30e498505",
+    "title": "Twilight",
+    "year": 2001
+  },
+  {
+    "id": "680a0350-cee3-49d4-a85d-7c9f4657fb97",
+    "name": "Current Joys",
+    "cover": "0f580540-2d1d-472c-a3e5-3b5be9064144",
+    "title": "Voyager",
+    "year": 2021
+  },
+  {
+    "id": "000fc734-b7e1-4a01-92d1-f544261b43f5",
+    "name": "Cocteau Twins",
+    "cover": "12fab6b9-4eaf-33b0-963e-cae03ac332fe",
+    "title": "Heaven or Las Vegas",
+    "year": 1990
+  },
+  {
+    "id": "164f0d73-1234-4e2c-8743-d77bf2191051",
+    "name": "Kanye West",
+    "cover": "6448381d-9d98-4f84-b99d-733b6acde906",
+    "title": "ye",
+    "year": 2018
   },
   {
     "id": "18de31c0-5c6e-4fa5-89e7-456012fbf7e9",
     "name": "ROAR",
     "cover": "35690917-7adc-4655-8f14-f4c1d6e73caf",
     "title": "Knives For Aries",
+    "year": 2024
+  },
+  {
+    "id": "5c775281-10a1-47d0-8665-5f9ac908ded6",
+    "name": "Dream, Ivory",
+    "cover": "d19a0fdf-0bde-4818-9001-0cbd244bd07a",
+    "title": "When You Come Back I Have So Much To Tell You",
+    "year": 2025
+  },
+  {
+    "id": "437a0e49-c6ae-42f6-a6c1-84f25ed366bc",
+    "name": "Bon Iver",
+    "cover": "187935b5-a0a4-3e6f-9684-48b67a5190a1",
+    "title": "For Emma, Forever Ago",
+    "year": 2007
+  },
+  {
+    "id": "40f5d9e4-2de7-4f2d-ad41-e31a9a9fea27",
+    "name": "The Smiths",
+    "cover": "d8dde278-482c-3cc8-a530-fea70476f3a5",
+    "title": "The Queen Is Dead",
+    "year": 1986
+  },
+  {
+    "id": "01d3c51b-9b98-418a-8d8e-37f6fab59d8c",
+    "name": "Sufjan Stevens",
+    "cover": "1fb75447-c513-38c4-ad8f-1bfc441aa74c",
+    "title": "Illinois",
+    "year": 2005
+  },
+  {
+    "id": "be3d25df-a4e1-4aae-9c8c-3b5375dbb81b",
+    "name": "sign crushes motorist",
+    "cover": "e3139122-4c0f-4a2e-90a7-c021b21cba72",
+    "title": "Can you Stay",
+    "year": 2026
+  },
+  {
+    "id": "48e192d4-3d0a-4c3e-b3b0-2c42f50e0db9",
+    "name": "German Error Message",
+    "cover": "793b180b-6a43-4309-9935-e73d053b1613",
+    "title": "German Error Message",
     "year": 2024
   }
 ]

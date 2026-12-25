@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Cover from "@/components/Cover";
+import Fitted from "@/components/Fitted";
 import MusicLink from "@/components/MusicLink";
 import Paint from "@/components/Paint";
 import Stripes from "@/components/Stripes";
@@ -33,7 +34,7 @@ export default function FavoritesPage() {
       <div className="wrap hero small">
         <div className="say">
           <h1 className="line">Favourites</h1>
-          <p className="name">{now.title}</p>
+          <p className="name"><Fitted>{now.title}</Fitted></p>
           <MusicLink {...link} className="button">Open {now.kind}</MusicLink>
         </div>
         <MusicLink {...link} className="big wide-only" label={`Open ${now.title}`}><Cover id={now.cover} title={now.title} sizes="360px" eager decorative /></MusicLink>

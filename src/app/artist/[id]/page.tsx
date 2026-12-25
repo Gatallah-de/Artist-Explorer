@@ -7,6 +7,7 @@ import Bio from "@/components/Bio";
 import CleanAddress from "@/components/CleanAddress";
 import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
+import Fitted from "@/components/Fitted";
 import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
 import OldLink from "@/components/OldLink";
@@ -76,7 +77,7 @@ async function ArtistView({ id, until, waited }: { id: string; until: number; wa
       <div className="wrap hero">
         <LatePaint id={known?.cover ?? ""} colours={knownColours([known?.cover])} later={coloursOf([known?.cover], until)} />
         <div className="say">
-          <h1 className="name">{known?.title ?? "This artist didn’t load"}</h1>
+          <h1 className="name"><Fitted>{known?.title ?? "This artist didn’t load"}</Fitted></h1>
           <TryAgain>{known ? "The rest didn’t load. " : ""}The music database is busy right now.</TryAgain>
         </div>
         {known?.cover && <span className="big"><Cover id={known.cover} title={known.title} sizes="(min-width:820px) 45vw, 90vw" decorative /></span>}
@@ -115,7 +116,7 @@ async function ArtistView({ id, until, waited }: { id: string; until: number; wa
   return (
     <>
       <ArtistRecords items={items} first={cover} colours={knownColours(ids)} later={colours} years={span}>
-        <h1 className="name">{name}</h1>
+        <h1 className="name"><Fitted>{name}</Fitted></h1>
         <p className={late ? "facts" : undefined}><Suspense fallback={facts()}><Facts bio={bio} life={{ group, begin, end }} facts={facts} /></Suspense></p>
         {late ? (
           <div className="about"><Suspense fallback={<Lines count={5}>Loading the text from Wikipedia</Lines>}><About name={name} bio={bio} fit /></Suspense></div>

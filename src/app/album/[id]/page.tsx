@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import CleanAddress from "@/components/CleanAddress";
 import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
+import Fitted from "@/components/Fitted";
 import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
 import PersonLink from "@/components/PersonLink";
@@ -73,7 +74,7 @@ async function AlbumView({ id, until, later }: { id: string; until: number; late
       <div className="wrap hero">
         <LatePaint id={id} colours={knownColours([id])} later={later} />
         <div className="say">
-          <h1 className="name">{known?.title ?? "This album didn’t load"}</h1>
+          <h1 className="name"><Fitted>{known?.title ?? "This album didn’t load"}</Fitted></h1>
           {known && <p>{known.sub}</p>}
           <TryAgain>{known ? "The rest didn’t load. " : ""}The music database is busy right now.</TryAgain>
         </div>
@@ -94,7 +95,7 @@ async function AlbumView({ id, until, later }: { id: string; until: number; late
       <LatePaint id={id} colours={knownColours([id])} later={later} />
       <div className="wrap hero">
         <div className="say">
-          <h1 className="name">{album.title}</h1>
+          <h1 className="name"><Fitted>{album.title}</Fitted></h1>
           <p className="by">
             {album.artists.map((a) => <span key={a.id}><MusicLink kind="artist" id={a.id} title={a.name}>{a.name}</MusicLink>{a.join}</span>)}
           </p>
