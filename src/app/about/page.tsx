@@ -1,36 +1,60 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import BackSleeve from "@/components/BackSleeve";
+import Barcode from "@/components/Barcode";
 import Paint from "@/components/Paint";
+import { DAY, linesOf } from "@/lib/colours";
+import { knownColours } from "@/server/colours";
+import { homeRecords } from "@/server/known";
+import "./about.css";
 
-export const metadata: Metadata = { title: "About", description: "Where the data on Back Cover comes from.", alternates: { canonical: "/about" } };
+export const metadata: Metadata = { title: "About", description: "What Back Cover shows, where the data comes from and who made it.", alternates: { canonical: "/about" } };
 
 export default function AboutPage() {
+  const records = homeRecords();
+  const colours = knownColours(records.map((r) => r.id));
+  const bars = records.flatMap((r) => (colours[r.id] ? [{ ...r, lines: linesOf(colours[r.id]!, DAY.bg) }] : []));
   return (
     <>
       <Paint />
-      <div className="wrap hero">
-        <div className="say">
-          <h1 className="name">About</h1>
-          <p className="bio">Back Cover shows who played, sang and recorded an album, and what else an artist has made.</p>
-          <p className="bio">Album and artist pages take their colours from the covers.</p>
+      <BackSleeve>
+        <div className="print">
+          <div className="top-line">
+            <h1>About</h1>
+            <p className="number">BC-001<span>Back Cover</span></p>
+          </div>
+          <div className="sides">
+            <div className="side">
+              <Track at="A1" title="What it shows">Back Cover shows who played, sang and recorded an album, and what else an artist has made.</Track>
+              <Track at="A2" title="Where the data comes from">From free projects that anyone can add to. They are in the credits below.</Track>
+            </div>
+            <div className="side">
+              <Track at="B1" title="Wrong or missing credits">If a credit is wrong or missing, fix it on MusicBrainz. It shows up here within about a month.</Track>
+              <Track at="B2" title="Privacy">
+                There is no login and no tracking, and your favourites stay in this browser. The site itself sets no cookies, but Spotify does once you play a song. <Link href="/privacy">More about privacy</Link>
+              </Track>
+            </div>
+          </div>
+          <div className="foot">
+            <div>
+              <dl className="made">
+                <dt>Idea and design</dt><dd>George</dd>
+                <dt>Code</dt><dd>George with Claude Code, on <a href="https://github.com/Gatallah-de/back-cover">GitHub</a></dd>
+                <dt>Albums, credits</dt><dd><a href="https://musicbrainz.org">MusicBrainz</a></dd>
+                <dt>Plays, similar artists</dt><dd><a href="https://listenbrainz.org">ListenBrainz</a></dd>
+                <dt>Covers</dt><dd><a href="https://coverartarchive.org">Cover Art Archive</a></dd>
+                <dt>Texts</dt><dd><a href="https://www.wikipedia.org">Wikipedia</a></dd>
+              </dl>
+              <p>Covers belong to their owners.</p>
+            </div>
+            <Barcode bars={bars}>Album and artist pages take their colours from the covers.</Barcode>
+          </div>
         </div>
-      </div>
-      <section className="two" aria-labelledby="data-h">
-        <div className="wrap">
-          <h2 id="data-h">Where the data comes from</h2>
-          <p className="bio">
-            Albums and credits are from <a href="https://musicbrainz.org">MusicBrainz</a>, which anyone can edit. Play counts and similar artists are
-            from <a href="https://listenbrainz.org">ListenBrainz</a>, covers from the <a href="https://coverartarchive.org">Cover Art Archive</a> and
-            texts from <a href="https://www.wikipedia.org">Wikipedia</a>. Covers belong to their owners.
-          </p>
-          <p className="bio">If a credit is wrong or missing, fix it on MusicBrainz. It shows up here within about a month.</p>
-        </div>
-      </section>
-      <section className="wrap part" aria-labelledby="privacy-h">
-        <h2 id="privacy-h">Privacy</h2>
-        <p className="bio">There is no login and no tracking, and your favourites stay in this browser. The site itself sets no cookies, but Spotify does once you play a song. <Link href="/privacy">More about privacy</Link></p>
-        <p className="bio">Built by George. The code is on <a href="https://github.com/Gatallah-de/back-cover">GitHub</a>.</p>
-      </section>
+      </BackSleeve>
     </>
   );
+}
+
+function Track({ at, title, children }: { at: string; title: string; children: React.ReactNode }) {
+  return <section className="track"><span aria-hidden>{at}</span><h2>{title}</h2><p>{children}</p></section>;
 }

@@ -19,7 +19,7 @@ export default function HomeRecords({ items, colours, children }: Props) {
     <>
       {/* The site's own colours until someone opens a record */}
       <Paint palette={colours[picked]} />
-      <div className="wrap hero">
+      <div className="wrap hero home">
         <div className="say">
           {children}
           <h2 className="name"><Fitted>{now.title}</Fitted></h2>

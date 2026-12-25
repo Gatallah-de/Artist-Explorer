@@ -1,0 +1,62 @@
+/* The back of a sleeve: as wide as it is high, and in large windows as high as the window. The same in light and dark mode. */
+.back-sleeve { --width: calc(100vw - 32px); --spine: 8px; --blue: #33335c; --cream: #f1e8d6; position: relative; z-index: 0; display: grid; width: var(--width); min-height: var(--width); margin: 6px auto 32px; container-type: inline-size; border-radius: 3px; background: var(--blue); color: var(--cream); }
+
+/* It turns behind the text. All colours of the front are dark enough to read the text on them. */
+.turning { display: none; position: absolute; z-index: -1; inset: 0; perspective: calc(var(--width) * 4); perspective-origin: 50% 40vh; pointer-events: none; }
+[data-turn] > .turning { display: block; }
+.leaf { position: absolute; inset: 0; transform: rotateY(180deg); transform-style: preserve-3d; animation: turn-over 1.5s .3s cubic-bezier(.45, 0, .1, 1) backwards; }
+.leaf > div { position: absolute; inset: 0; overflow: hidden; border-radius: 3px; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.front { display: flex; }
+.front i { flex: 8; background: var(--blue); }
+.front i:nth-child(2) { flex: 13; background: #b5382a; }
+.front i:nth-child(3) { flex: 5; background: #8f4a45; }
+.front i:nth-child(4) { flex: 6; background: #653650; }
+.reverse { background: var(--blue); transform: rotateY(180deg); }
+.reverse::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: 0; animation: light 1.5s .3s cubic-bezier(.45, 0, .1, 1) backwards; } /* or it couldn't be seen turning in front of the same blue */
+@keyframes light { from { opacity: .2; } }
+@keyframes turn-over { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
+@media (prefers-reduced-motion: reduce) { [data-turn] > .turning { display: none; } }
+
+.print { display: grid; grid-template-rows: auto 1fr auto; gap: 32px; padding: 22px 20px 22px 26px; background: linear-gradient(90deg, #dc4132 50%, #d38573 50% 75%, #653650 75%) 0 0 / var(--spine) 100% no-repeat; }
+.print .top-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+.print h1 { margin-left: -.05em; font-size: 72px; font-weight: 800; line-height: .8; letter-spacing: -.035em; }
+.number { font-weight: 700; line-height: 1.2; text-align: right; }
+.number span { display: block; font-weight: 400; }
+.sides, .side { display: grid; gap: 30px; align-content: start; }
+.track { display: grid; grid-template-columns: 58px minmax(0, 1fr); }
+.track > span { color: #f0b3a2; font-size: 36px; font-weight: 800; line-height: .9; letter-spacing: -.04em; }
+.track h2 { align-self: end; font-size: 26px; line-height: 1.1; }
+.track p { grid-column: 2; margin-top: 7px; }
+.foot { display: grid; gap: 28px; align-items: end; }
+.made { display: grid; grid-template-columns: auto 1fr; gap: 1px 16px; margin: 0 0 10px; }
+.made dt { font-weight: 700; }
+.made dd { margin: 0; }
+
+/* Like on a real sleeve, the barcode has a light label */
+.barcode { padding: 14px 14px 8px; border-radius: 2px; background: var(--cream); color: #1c1a2b; }
+.bars { display: flex; height: 92px; touch-action: pan-y; }
+.bars li { flex: 0 0 0; }
+.bars a { display: flex; height: 100%; outline-offset: 1px; transition: opacity .25s ease-out; }
+.bars i { flex: calc(var(--thick) + var(--gap)) 0 0; background: linear-gradient(90deg, var(--colour) calc(100% * var(--thick) / (var(--thick) + var(--gap))), transparent 0); }
+.bars:has([data-on]) li:not([data-on]) a { opacity: .22; }
+.barcode p { height: 2.7em; margin-top: 8px; overflow: hidden; font-size: 15px; line-height: 1.35; }
+.barcode p a { display: block; text-decoration: none; }
+.barcode p a:hover { text-decoration: underline; }
+.barcode p b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* The credits on the sleeve say the same */
+body:has(.back-sleeve) > footer { display: none; }
+
+@media (min-width: 821px) {
+  .back-sleeve { --width: clamp(760px, min(100vh - 100px, 100vw - 60px), 1300px); --spine: 14px; margin-bottom: 12px; }
+  .print { gap: 4.4cqi; padding: 4.6cqi 4.6cqi 4.6cqi 6cqi; font-size: clamp(16px, 2.02cqi, 24px); }
+  .print h1 { font-size: 16cqi; }
+  .sides { grid-template-columns: 1fr 1fr; gap: 4cqi; }
+  .side { gap: 3.6cqi; }
+  .track { grid-template-columns: 8cqi minmax(0, 1fr); }
+  .track > span { font-size: 4.6cqi; }
+  .track h2 { font-size: 3.2cqi; }
+  .foot { grid-template-columns: 1fr 1fr; gap: 4cqi; }
+  .bars { height: 11cqi; }
+  .barcode p { font-size: max(15px, 1.75cqi); }
+}

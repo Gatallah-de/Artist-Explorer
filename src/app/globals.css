@@ -223,6 +223,20 @@ footer { padding-block: 28px; font-size: 15px; }
 @keyframes turn { to { transform: rotate(360deg); } }
 @keyframes wait { to { opacity: .45; } }
 
+/* Home: cover and stripes share the height of the window, so that the stripes are always in sight.
+   Large screens do the same on every page, see below. */
+@media (min-width: 1100px) {
+  :root {
+    --up: 0px;
+    --free: calc(100vh - 175px - 30 * var(--up)); /* without the header, the spaces and the caption */
+    --big: clamp(220px, var(--free) * .627, 533px + 107 * var(--up));
+  }
+  .home { grid-template-columns: minmax(0, 1fr) min(var(--big), 50%); }
+  .home .name { font-size: min(6.2vw, 84px, var(--big) * .17); }
+  .home .fitted[data-long] { font-size: min(.75em, 100cqi / (var(--chars) * .5)); } /* or it would push the stripes out of sight */
+  .home + .stripes { --tall: clamp(130px, var(--free) * .373, 300px); }
+}
+
 /* Large screens: everything grows until the content is 1560 px wide. --up goes from 0 to 1 px on the way, but only if
    the window is also high enough. Cover and stripes share the height, so that the stripes are always in sight.
    No cover gets larger than 640 px, the widest picture there is. */
@@ -231,14 +245,12 @@ footer { padding-block: 28px; font-size: 15px; }
     --page: min(1112px + (100vw - 1600px) * .6, 1560px);
     --side: calc((100% - var(--page)) / 2);
     --up: clamp(0px, min((100vw - 1600px) / 750, (100vh - 900px) / 300), 1px);
-    --free: calc(100vh - 175px - 30 * var(--up)); /* without the header, the spaces and the caption */
-    --big: clamp(220px, var(--free) * .627, 533px + 107 * var(--up));
   }
   body { font-size: calc(17px + 3 * var(--up)); }
   .wrap { max-width: var(--page); padding-inline: 0; }
   small, .note, .tell, footer, .hits .kind { font-size: calc(15px + 2 * var(--up)); }
   h2 { font-size: calc(28px + 6 * var(--up)); }
-  .name { font-size: min(84px + 24 * var(--up), var(--big) * .17); }
+  .name, .home .name { font-size: min(84px + 24 * var(--up), var(--big) * .17); }
   .fitted[data-long] { font-size: min(.75em, 100cqi / (var(--chars) * .5)); } /* or it would push the stripes out of sight */
   .line { font-size: calc(24px + 5 * var(--up)); }
   .by { font-size: calc(22px + 5 * var(--up)); }
@@ -247,9 +259,9 @@ footer { padding-block: 28px; font-size: 15px; }
   .search input { height: calc(46px + 8 * var(--up)); }
   .search.large input { height: calc(58px + 10 * var(--up)); font-size: calc(20px + 4 * var(--up)); }
   .connect input { height: calc(48px + 8 * var(--up)); }
-  .hero { grid-template-columns: minmax(0, 1fr) var(--big); }
+  .hero, .home { grid-template-columns: minmax(0, 1fr) var(--big); }
   .hero.small { grid-template-columns: minmax(0, 1fr) min(360px + 80 * var(--up), var(--big)); }
-  .stripes { --tall: clamp(130px, var(--free) * .373, 300px + 80 * var(--up)); }
+  .stripes, .home + .stripes { --tall: clamp(130px, var(--free) * .373, 300px + 80 * var(--up)); }
   .covers { grid-template-columns: repeat(auto-fill, minmax(calc(150px + 40 * var(--up)), 1fr)); }
   .names { font-size: calc(36px + 8 * var(--up)); }
   .who a { font-size: calc(44px + 8 * var(--up)); }
