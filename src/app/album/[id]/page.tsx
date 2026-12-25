@@ -141,6 +141,7 @@ async function CreditText({ id, until, main, titles }: { id: string; until: numb
     return <p>MusicBrainz has no credits for this album yet. <a href={`https://musicbrainz.org/release-group/${id}`}>Anyone can add them.</a></p>;
   }
   const ids = credits.people.map((p) => p.id);
+  // eslint-disable-next-line react-hooks/purity -- runs once per request, on the server
   const links = await inTime(linkable(id, ids), Math.min(until, Date.now() + 2500)).catch(() => linkableNow(id, ids));
   // They only change the order, so nobody waits long for them
   const band = (await within(members, 700)) ?? [];

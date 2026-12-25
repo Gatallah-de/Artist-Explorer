@@ -1,161 +1,69 @@
-# 🎵 Artist Explorer
+# Artist Explorer
 
-**Artist Explorer** is a modern, full-stack web app built with **Next.js 13, TypeScript, and Tailwind CSS**.
-It lets users **search artists & albums**, explore detailed pages, and save favorites — all wrapped in a sleek, responsive UI.
+Look up an artist or album and see who played on it: https://artist-explorer-gules.vercel.app
 
-This project demonstrates my ability to build **production-grade React/Next.js applications** with a strong focus on **API design, type safety, and UI/UX polish**.
+An album page lists the tracks and everyone in the credits, from the singer to the person who designed the cover. Click a name to see their other albums. An artist page shows the albums, the most played songs and similar artists. Every page takes its colours from the album cover.
 
----
+Many songs can be played with Spotify's own player. It loads only after you press play. You can save favourites without an account; they stay in your browser.
 
-## 🌐 Live Demo
+![Home page with the album Heaven or Las Vegas and a row of narrow covers](docs/home.jpg)
+![Artist page of David Bowie](docs/artist.jpg)
+![Tracks and credits of The Dark Side of the Moon](docs/album.jpg)
 
-🚀 [Artist Explorer Live](https://artist-explorer-gules.vercel.app)
+## Where the data comes from
 
----
+| What | From |
+|---|---|
+| Artists, albums and credits | [MusicBrainz](https://musicbrainz.org) |
+| Tracks, play counts and similar artists | [ListenBrainz](https://listenbrainz.org) |
+| Covers | [Cover Art Archive](https://coverartarchive.org) |
+| Texts about artists | [Wikipedia](https://www.wikipedia.org) |
+| Songs to play | Spotify's embedded player |
 
-## 🌟 Why This Project?
+There is no database. The server asks these services when someone opens a page and keeps the answers for up to a month. MusicBrainz allows one request per second, so a page nobody has opened before can take a few seconds. After 8 seconds at most, it shows what it has and a "Try again" button.
 
-I created Artist Explorer as a way to practice **modern web app architecture** with Next.js 13’s App Router, TypeScript strict mode, and a custom API layer.
+Well-known artists and albums are also stored in `src/data`. That makes the search quick and keeps old links with Spotify IDs working. The scripts that build these files are in `scripts`.
 
-It showcases my skills in:
+It is built with Next.js, React and TypeScript, and runs on Vercel.
 
-* ✅ **Frontend engineering** – interactive search UI, responsive design, accessibility
-* ✅ **Backend integration** – REST APIs for artists/albums, environment-based secrets
-* ✅ **Full-stack workflows** – combining data fetching, UI components, and persistence
-* ✅ **Clean code practices** – modular components, reusable hooks, strong typing
+## Start it
 
-> This project is part of my portfolio to highlight **practical, real-world development** with today’s most in-demand tools.
-
----
-
-## 🚀 Features
-
-* 🔍 **Search Artists & Albums** with category toggle
-* 🎤 **Artist Pages** – details, images, related content
-* 💿 **Album Pages** – tracklist and credits
-* ❤️ **Favorites** with persistent storage
-* ⚡ **Fast & responsive** via Next.js server components
-* 🎨 **Modern UI** with Tailwind CSS and custom design system
-* 🔧 **TypeScript strict mode** for full type safety
-* 🛠️ **Custom API routes** for searching and retrieving data
-
----
-
-## 🖼️ Screenshots
-
-*(replace with actual screenshots once you run the app)*
-
-| Search View                                         | Artist Page                                         | Album Page                                        |
-| --------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------- |
-| ![Search Screenshot](public/screenshots/search.png) | ![Artist Screenshot](public/screenshots/artist.png) | ![Album Screenshot](public/screenshots/album.png) |
-
----
-
-## 🏗️ Tech Stack
-
-* **Framework**: Next.js 13 (App Router)
-* **Language**: TypeScript (strict mode)
-* **UI**: React 18 + Tailwind CSS
-* **Build Tools**: PostCSS, ESLint
-* **APIs**: Custom REST routes (search, artist, album, credits)
-* **Other**: Environment variables via `.env.local`
-
----
-
-## 📂 Project Structure
+You need Node.js 22.
 
 ```
-Artist Explorer/
-├── public/               # Static assets (logo, screenshots, etc.)
-├── src/
-│   ├── app/              # Next.js App Router (pages & API)
-│   │   ├── api/          # REST API routes
-│   │   ├── artist/       # Artist detail pages
-│   │   ├── album/        # Album detail pages
-│   │   ├── favorites/    # Favorites page
-│   │   └── layout.tsx    # Root layout
-│   ├── components/       # Reusable UI components
-│   └── hooks/            # Custom React hooks
-├── package.json          # Scripts & dependencies
-├── tailwind.config.ts    # Tailwind setup
-├── tsconfig.json         # TypeScript config
-└── .env.local            # Environment variables
+git clone https://github.com/Gatallah-de/Artist-Explorer.git
+cd Artist-Explorer
+npm install
+npm run dev
 ```
 
----
+Then open http://localhost:3000.
 
-## ⚙️ Setup & Installation
+It works without any keys, except for the "Most played songs" on artist pages. For those, get a free token from [ListenBrainz](https://listenbrainz.org/settings/), copy `.env.example` to `.env.local` and put the token there.
 
-1. **Clone the repo**
+## Test it
 
-   ```bash
-   git clone https://github.com/your-username/artist-explorer.git
-   cd artist-explorer
-   ```
+```
+npm run lint
+npm run type-check
+npm run build
+npx playwright install chromium
+npm test
+```
 
-2. **Install dependencies**
+The tests open the finished site in a desktop and a phone-sized browser. They use made-up artists and never call the real music services. GitHub runs the same steps for every pull request.
 
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
+## What I'd still improve
 
-3. **Configure environment variables**
-   Create `.env.local` with your Spotify credentials:
+- First visits to lesser-known albums are slow.
+- Credits are only as complete as MusicBrainz. Some albums have none.
+- People whose other albums are little known sometimes have no link.
+- The tests run only in Chromium, not in Firefox or Safari.
 
-   ```ini
-   SPOTIFY_CLIENT_ID=your_client_id
-   SPOTIFY_CLIENT_SECRET=your_client_secret
-   ```
+## How it was made
 
-4. **Run the dev server**
+The first version is from 2025. I reworked it in December 2026 with Claude Code, which wrote most of the new code and the tests. I decided what it should do and how it should look, and checked the results.
 
-   ```bash
-   npm run dev
-   ```
+## Licence
 
-   Open [http://localhost:3000](http://localhost:3000).
-
-5. **Build for production**
-
-   ```bash
-   npm run build
-   npm start
-   ```
-
----
-
-## 🔑 Available Scripts
-
-* `npm run dev` – Development server
-* `npm run build` – Build for production
-* `npm run start` – Start production server
-* `npm run lint` – Run ESLint checks
-
----
-
-## 📖 API Endpoints
-
-* `GET /api/search/artists?q=` – Search for artists
-* `GET /api/search/albums?q=` – Search for albums
-* `GET /api/artist/[id]` – Artist details
-* `GET /api/album/[id]` – Album details
-* `GET /api/album/[id]/credits` – Album credits
-
----
-
-## 🤝 Contributing
-
-1. Fork the repo
-2. Create a feature branch (`git checkout -b feature/my-feature`)
-3. Commit changes (`git commit -m 'Add feature'`)
-4. Push branch (`git push origin feature/my-feature`)
-5. Open a Pull Request
-
----
-
-## 📜 License
-
-MIT – feel free to use and adapt.
-
+The code is under the [MIT licence](LICENSE). That doesn't cover the album covers, including those in the pictures above, the texts or the music data, including `src/data`. They belong to their owners and have their own terms.

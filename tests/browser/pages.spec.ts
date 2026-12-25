@@ -1,0 +1,98 @@
+import { ALBUMS, ARTIST, BUSY, IDA, MISSING, NEIGHBOUR, NIGHT_FERRY, NO_COVER, OLD_ARTIST } from "../world.mjs";
+import { expect, test } from "./fixtures";
+
+test("home opens with Heaven or Las Vegas, and a stripe opens its record", async ({ page, isMobile }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Heaven or Las Vegas" })).toBeVisible();
+  const stripe = page.locator(".stripes li").nth(2);
+  const title = (await stripe.getByRole("link").getAttribute("aria-label"))!.split(", ")[0]!;
+  if (isMobile) await stripe.tap();
+  else await stripe.hover();
+  await expect(stripe).toHaveAttribute("data-on", "true");
+  await expect(page.locator(".say h2")).toHaveText(title);
+});
+
+test("an artist page shows the albums, most played first, and can sort them by year", async ({ page }) => {
+  await page.goto(`/artist/${ARTIST.id}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(ARTIST.name);
+  const titles = page.locator(".covers b");
+  await expect(titles).toHaveCount(12);
+  await expect(titles.first()).toHaveText("Night Ferry");
+  await page.getByRole("button", { name: /Show all/ }).click();
+  await expect(titles).toHaveCount(14); // without the live album
+  await page.getByRole("button", { name: "Year" }).click();
+  await expect(titles.first()).toHaveText("Harbour Tapes 13");
+  await expect(page.locator(".stripes li").first().getByRole("link")).toHaveAttribute("aria-label", /Night Ferry/); // oldest first
+  await expect(page.getByRole("link", { name: NEIGHBOUR.name })).toBeVisible();
+});
+
+test("the text from Wikipedia is cleaned up and the year isn't said twice", async ({ page }) => {
+  await page.goto(`/artist/${ARTIST.id}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(ARTIST.name);
+  await expect(page.locator(".bio").first()).toContainText("from Harbour Town; they were formed in 1990.");
+  await expect(page.locator(".say")).toContainText("Harbour Town");
+  await expect(page.locator(".say")).not.toContainText("formed 1990");
+});
+
+test("credits: the band first, design last, no legal entries, numbers only for some tracks", async ({ page }) => {
+  await page.goto(`/album/${NIGHT_FERRY}`);
+  const credits = page.locator(".credits");
+  await expect(credits).toContainText("Ada Winter vocals. Ida Moss bass (2). Tom Reed producer. Mia Frost design.");
+  await expect(credits).not.toContainText("Ltd.");
+  await expect(credits.getByRole("link")).toHaveCount(1); // only Ida Moss is on another album
+});
+
+test("a name in the credits leads to the person's other albums", async ({ page }) => {
+  await page.goto(`/album/${NIGHT_FERRY}`);
+  await page.getByRole("link", { name: "Ida Moss" }).click();
+  await expect(page).toHaveURL(new RegExp(`/person/${IDA}`));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ida Moss");
+  await expect(page.locator(".covers li", { hasText: "Other Rooms" })).toContainText("Producer");
+  await expect(page.locator(".covers li", { hasText: "Ida Alone" })).toBeVisible();
+});
+
+test("from an artist to an album and back, to the same place", async ({ page }) => {
+  await page.goto(`/artist/${ARTIST.id}`);
+  const album = page.locator(`.covers a[href="/album/${ALBUMS[1]!.id}"]`);
+  await album.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  await album.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(ALBUMS[1]!.title);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(ARTIST.name);
+  await expect(page.locator(".fly, .wash")).toHaveCount(0);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before)).toBeLessThan(5);
+});
+
+test("an album without a cover shows its title instead", async ({ page }) => {
+  await page.goto(`/album/${NO_COVER}`);
+  await expect(page.locator(".big .sleeve")).toHaveText("Other Rooms");
+});
+
+test("an old Spotify link leads to the new address", async ({ page }) => {
+  await page.goto(`/artist/${OLD_ARTIST}`);
+  await expect(page).toHaveURL(`/artist/${ARTIST.id}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(ARTIST.name);
+});
+
+test("when no service answers, there is a message within 8 seconds", async ({ page }) => {
+  const start = Date.now();
+  await page.goto(`/album/${BUSY}`, { waitUntil: "commit" });
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible({ timeout: 10_000 });
+  expect(Date.now() - start).toBeLessThan(9000); // 8, and a little for the browser
+});
+
+test("addresses that lead nowhere say so", async ({ page }) => {
+  await page.goto(`/album/${MISSING}`);
+  await expect(page.getByRole("heading", { name: "Nothing found" })).toBeVisible();
+  const answer = await page.goto("/album/no-id-at-all");
+  expect(answer!.status()).toBe(404);
+});
+
+test("nothing is wider than the screen", async ({ page }) => {
+  for (const path of ["/", `/artist/${ARTIST.id}`, `/album/${NIGHT_FERRY}`, `/person/${IDA}`, "/favorites", "/about", "/privacy"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading").first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);
+  }
+});

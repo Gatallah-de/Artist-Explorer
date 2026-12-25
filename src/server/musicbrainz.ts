@@ -2,7 +2,8 @@ import "server-only";
 import { USER_AGENT } from "@/lib/site";
 
 const BASE = process.env.MUSICBRAINZ_URL ?? "https://musicbrainz.org/ws/2";
-const GAP = 1100; // MusicBrainz allows one request per second
+// MusicBrainz allows one request per second. Only the tests, which never ask it, set this lower.
+const GAP = Number(process.env.MUSICBRAINZ_GAP ?? 1100);
 const GIVE_UP = 20_000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

@@ -1,10 +1,10 @@
 {
-  "name": "artist-website",
+  "name": "artist-explorer",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "engines": {
-    "node": ">=18.18 <23"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "next dev",
@@ -12,7 +12,7 @@
     "start": "next start",
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,css,md,mdx,json}\""
+    "test": "playwright test"
   },
   "dependencies": {
     "next": "^16.5.3",
@@ -22,12 +22,13 @@
     "sharp": "^0.35.6"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^22.15.0",
     "@types/react": "^19.2.1",
     "@types/react-dom": "^19.2.1",
     "eslint": "^9.9.0",
     "eslint-config-next": "^16.5.3",
-    "prettier": "^3.3.3",
     "typescript": "^5.5.4"
-  }
+  },
+  "license": "MIT"
 }

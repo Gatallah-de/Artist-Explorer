@@ -25,7 +25,7 @@ type Trip = { back: boolean; bg: string; cover?: Lifted | undefined; /** All cov
 let trip: Trip | undefined;
 let shown = ""; // background the page has now
 let early: { bg: string; wash: Wash } | undefined; // the colour of the next page, on its way since the click
-let running: (() => void)[] = []; // ends what still moves
+const running: (() => void)[] = []; // ends what still moves
 let timer: ReturnType<typeof setTimeout> | undefined;
 let moved = false; // someone has changed page since the site was loaded
 let goingBack = false;

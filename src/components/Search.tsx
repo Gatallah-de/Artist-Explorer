@@ -51,13 +51,13 @@ export default function Search({ large = false }: { large?: boolean }) {
     setKnown(lookUp(value.trim()));
     setFound(EMPTY);
     setActive(-1);
+    setState(value.trim().length < 2 ? "idle" : "loading");
   };
 
   useEffect(() => {
-    if (term.length < 2) return setState("idle");
+    if (term.length < 2) return;
     const control = new AbortController();
     let answered = false;
-    setState("loading");
     // Typed before the names were there. Too late if there are already results on the screen.
     if (!index) void loadNames().then(() => { if (!answered && !control.signal.aborted) setKnown(lookUp(term)); });
     const timer = setTimeout(async () => {
@@ -152,7 +152,7 @@ export default function Search({ large = false }: { large?: boolean }) {
         </div>
         <div role="status" className={message ? "message" : ""}>
           {message}
-          {state === "busy" && <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>Try again</button>}
+          {state === "busy" && <button type="button" className="button" onClick={() => { setState("loading"); setAttempt((n) => n + 1); }}>Try again</button>}
         </div>
       </div>
     </div>
