@@ -23,6 +23,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}/about`,
     reuseExistingServer: false,
     stderr: "pipe",
-    env: { NEXT_TELEMETRY_DISABLED: "1" },
+    env: { NEXT_TELEMETRY_DISABLED: "1", MUSICBRAINZ_GAP: "20" },
   },
 });

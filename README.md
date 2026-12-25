@@ -28,7 +28,7 @@ It is built with Next.js, React and TypeScript, and runs on Vercel.
 
 ## Start it
 
-You need Node.js 22. No keys are required.
+You need Node.js 22.
 
 ```
 git clone https://github.com/Gatallah-de/Artist-Explorer.git
@@ -39,7 +39,7 @@ npm run dev
 
 Then open http://localhost:3000.
 
-If ListenBrainz turns down requests, get a free token there and put it in `.env.local`. `.env.example` shows how.
+It works without any keys, except for the "Most played songs" on artist pages. For those, get a free token from [ListenBrainz](https://listenbrainz.org/settings/), copy `.env.example` to `.env.local` and put the token there.
 
 ## Test it
 
