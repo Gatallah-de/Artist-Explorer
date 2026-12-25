@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { luminance, type Palettes } from "@/lib/colours";
 import type { Kind } from "@/lib/ids";
+import { fetchPicture, pictureOf } from "@/lib/motion";
 import Cover from "./Cover";
 import MusicLink from "./MusicLink";
 
@@ -9,6 +10,8 @@ export type Item = { id: string; kind?: Kind; title: string; sub?: string; cover
 
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const REST = 150; // ms the mouse has to rest on a stripe before it opens
+const LONGEST = 1200; // ms a stripe waits for its cover before it opens without
+const coverOf = (r: Item) => r.cover ?? (r.kind === "artist" ? undefined : r.id);
 
 type Props = { items: Item[]; on: string; onPick: (id: string) => void; colours: Palettes; label: string };
 
@@ -17,6 +20,47 @@ export default function Stripes({ items, on, onPick, colours, label }: Props) {
   const timer = useRef<number>(undefined);
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  /** Opens a stripe once its cover can be shown, so there is never an empty square. */
+  const wanted = useRef("");
+  function pick(r: Item) {
+    const cover = coverOf(r);
+    wanted.current = r.id;
+    if (!cover || pictureOf(cover)) return onPick(r.id);
+    void Promise.race([fetchPicture(cover, 320), new Promise((go) => setTimeout(go, LONGEST))]).then(() => {
+      if (wanted.current === r.id) onPick(r.id);
+    });
+  }
+
+  // Small covers of the stripes in sight, a few at a time, once the page itself is done
+  useEffect(() => {
+    const row = list.current;
+    if (!row || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const queue: string[] = [];
+    let busy = 0;
+    let gone = false;
+    const next = () => {
+      while (!gone && busy < 2 && queue.length) {
+        busy++;
+        void fetchPicture(queue.shift()!, 160).then(() => { busy--; next(); });
+      }
+    };
+    const seen = new IntersectionObserver((all) => {
+      for (const { isIntersecting, target } of all) {
+        if (!isIntersecting) continue;
+        seen.unobserve(target);
+        const cover = (target as HTMLElement).dataset.small;
+        if (cover) queue.push(cover);
+      }
+      next();
+    }, { rootMargin: "0px 200px" });
+    const begin = () => { for (const li of row.children) seen.observe(li); };
+    let wait = 0;
+    const loaded = () => { wait = window.setTimeout(begin, 300); };
+    if (document.readyState === "complete") loaded();
+    else addEventListener("load", loaded, { once: true });
+    return () => { gone = true; clearTimeout(wait); removeEventListener("load", loaded); seen.disconnect(); };
+  }, []);
 
   // The stripes take their new places at once and glide there from the old ones, without layout work on the way
   const places = useRef<Map<string, [left: number, width: number]>>(undefined);
@@ -30,7 +74,18 @@ export default function Stripes({ items, on, onPick, colours, label }: Props) {
       const [left, width] = now.get(li.dataset.id!)!;
       const old = before.get(li.dataset.id!);
       if (!old || !width || (old[0] === left && old[1] === width)) continue;
-      li.animate({ transform: [`translateX(${old[0] - left}px) scaleX(${old[1] / width})`, "none"] }, { duration: 300, easing: "cubic-bezier(.3, 0, .1, 1)" });
+      const timing = { duration: 300, easing: "cubic-bezier(.3, 0, .1, 1)" };
+      const first = old[1] / width;
+      li.animate({ transform: [`translateX(${old[0] - left}px) scaleX(${first})`, "none"] }, timing);
+      // The cover keeps its shape while its stripe grows around it
+      const steps = 24;
+      li.querySelector(".cover")?.animate(
+        Array.from({ length: steps + 1 }, (_, i) => {
+          const scale = first ** (1 - i / steps);
+          return { offset: first === 1 ? i / steps : (scale - first) / (1 - first), transform: `scaleX(${1 / scale})` };
+        }),
+        timing,
+      );
     }
   }, [on]);
 
@@ -47,28 +102,29 @@ export default function Stripes({ items, on, onPick, colours, label }: Props) {
   return (
     <ul ref={list} className="stripes" aria-label={label} style={{ "--gap": `${Math.min(24, 240 / items.length)}ms` } as CSSProperties}>
       {items.map((r, n) => {
-        const cover = r.cover ?? (r.kind === "artist" ? undefined : r.id);
+        const cover = coverOf(r);
         const palette = cover ? colours[cover] : null;
         const open = r.id === on;
         return (
           <li
             key={r.id}
             data-id={r.id}
+            data-small={cover}
             data-on={open || undefined}
             style={{ "--wide": r.wide ?? 1, "--n": n } as CSSProperties}
             onPointerEnter={(e) => {
               if (e.pointerType !== "mouse") return;
               window.clearTimeout(timer.current);
-              timer.current = window.setTimeout(() => onPick(r.id), REST);
+              timer.current = window.setTimeout(() => pick(r), REST);
             }}
             onPointerLeave={() => window.clearTimeout(timer.current)}
-            onFocus={(e) => { if (e.target.matches(":focus-visible")) onPick(r.id); }}
+            onFocus={(e) => { if (e.target.matches(":focus-visible")) pick(r); }}
             onClickCapture={(e) => {
               // First tap opens the stripe, second tap opens the page
               if (!open && (e.nativeEvent as PointerEvent).pointerType !== "mouse" && (e.nativeEvent as PointerEvent).pointerType) {
                 e.preventDefault();
                 e.stopPropagation();
-                onPick(r.id);
+                pick(r);
               }
             }}
           >

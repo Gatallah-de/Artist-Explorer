@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { keepPicture, pictureOf } from "@/lib/motion";
 
 type Props = { id?: string | undefined; title: string; sizes: string; className?: string; eager?: boolean; decorative?: boolean; /** Main colour of the cover, seen until it is there */ tint?: string | undefined };
 
 const WAITS = [1500, 4000]; // ms before trying a cover again
-const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+const never = () => () => undefined;
+const srcSet = (id: string) => [160, 320, 640].map((w) => `/cover/${id}/${w}.webp ${w}w`).join(", ");
 
 /** Album cover from our own /cover route. Without a picture it becomes a plain sleeve with the title. */
 export default function Cover(props: Props) {
@@ -15,15 +16,16 @@ export default function Cover(props: Props) {
 function Picture({ id, title, sizes, className = "", eager = false, decorative = false, tint }: Props) {
   const [missing, setMissing] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // A picture of this cover that is already loaded is shown at once. The sharper one follows when it is ready.
+  const fromServer = useSyncExternalStore(never, () => false, () => true);
+  const [ready, setReady] = useState(() => (id && !fromServer ? pictureOf(id) : undefined));
   const img = useRef<HTMLImageElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const loaded = () => {
     const el = img.current;
-    if (!el || !id) return;
-    keepPicture(id, el.currentSrc);
-    el.style.backgroundImage = "";
+    if (el && id) keepPicture(id, el.currentSrc);
   };
 
   /** Slow or failed: that happens with new covers, and a second try usually works. */
@@ -33,11 +35,19 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
     timer.current = setTimeout(() => setAttempt(attempt + 1), status === 200 ? 0 : WAITS[attempt]);
   };
 
-  // A copy the browser already has fills the place at once
-  useBeforePaint(() => {
+  useEffect(() => {
     const el = img.current;
-    const before = id && pictureOf(id);
-    if (el && before && !el.complete) el.style.backgroundImage = `url("${before}")`;
+    if (!el || !id || !ready || ready.width >= 640 || el.clientWidth * devicePixelRatio <= ready.width * 1.1) return;
+    let gone = false;
+    const sharper = new Image();
+    sharper.sizes = sizes;
+    sharper.srcset = srcSet(id);
+    sharper.decode().then(() => {
+      keepPicture(id, sharper.currentSrc);
+      if (!gone) setReady(pictureOf(id));
+    }, () => undefined);
+    return () => { gone = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
   // It may have loaded or failed before React was ready to hear about it
   useEffect(() => {
@@ -57,15 +67,13 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
       ref={img}
       data-cover={id}
       className={`cover ${className}`}
-      src={`/cover/${id}/320.webp`}
-      srcSet={`/cover/${id}/160.webp 160w, /cover/${id}/320.webp 320w, /cover/${id}/640.webp 640w`}
-      sizes={sizes}
+      {...(ready ? { src: ready.src } : { src: `/cover/${id}/320.webp`, srcSet: srcSet(id), sizes })}
       alt={decorative ? "" : `Cover of ${title}`}
       width={320}
       height={320}
-      loading={eager ? "eager" : "lazy"}
+      loading={eager || ready ? "eager" : "lazy"}
       fetchPriority={eager ? "high" : "auto"}
-      decoding="async"
+      decoding={ready ? "sync" : "async"}
       style={tint ? { backgroundColor: tint } : undefined}
       onLoad={loaded}
       onError={() => void failed()}

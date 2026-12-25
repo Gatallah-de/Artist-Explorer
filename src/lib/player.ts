@@ -4,20 +4,28 @@ import { useSyncExternalStore } from "react";
 /** `versions` are Spotify IDs, best first; `id` is the first of them. */
 export type Song = { id: string; title: string; versions: string[]; /** Album it is on, if we know it */ album?: string | undefined };
 /** failed: Spotify didn't load. silent: it did, but can't play this song. `silent` songs lose their button. */
-type State = { song: Song | null; status: "loading" | "ready" | "failed" | "silent"; paused: boolean; silent: Set<string> };
+type State = {
+  song: Song | null; status: "loading" | "ready" | "failed" | "silent"; paused: boolean;
+  /** The song has played to its end */ ended: boolean;
+  /** The card is on its way out */ leaving: boolean;
+  silent: Set<string>;
+};
 
 /** What we use of Spotify's iFrame API: developer.spotify.com/documentation/embeds */
 type Controller = {
   loadUri(uri: string): void;
   play(): void;
+  playFromStart(): void;
+  pause(): void;
   togglePlay(): void;
   destroy(): void;
   addListener(event: string, run: (e: { data: { isPaused: boolean; position: number; duration: number } }) => void): void;
 };
 type Api = { createController(el: HTMLElement, options: object, done: (c: Controller) => void): void };
 
-const OFF: State = { song: null, status: "loading", paused: true, silent: new Set() };
+const OFF: State = { song: null, status: "loading", paused: true, ended: false, leaving: false, silent: new Set() };
 const WAIT = 8000;
+export const LEAVING = 300; // ms the card takes to slide away
 let state = OFF;
 let api: Promise<Api> | undefined;
 let controller: Controller | undefined;
@@ -25,6 +33,7 @@ let version = 0;
 let loaded = "";
 let everReady = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let leaving: ReturnType<typeof setTimeout> | undefined;
 let visit = 0; // goes up when the player closes, so late answers are ignored
 const listeners = new Set<() => void>();
 
@@ -71,11 +80,12 @@ const uri = (id: string) => `spotify:track:${id}`;
 
 /** Starts a song, or pauses and resumes it if it's the current one. */
 export function play(song: Song) {
-  if (state.song?.id === song.id && state.status === "ready") return controller?.togglePlay();
+  if (state.song?.id === song.id && state.status === "ready") return state.ended ? controller?.playFromStart() : controller?.togglePlay();
+  clearTimeout(leaving);
   const loading = state.song && state.status === "loading" && !controller;
   version = 0;
   setProgress(0);
-  set({ song, status: "loading", paused: true });
+  set({ song, status: "loading", paused: true, ended: false, leaving: false });
   if (controller) load();
   else if (!loading) void open();
 }
@@ -118,7 +128,7 @@ async function open() {
     if (mine !== visit || !host || !state.song) return;
     const el = host.appendChild(document.createElement("div")); // Spotify replaces it with its player
     loaded = state.song.versions[0]!;
-    found.createController(el, { uri: uri(loaded), width: "100%", height: 80 }, (c) => {
+    found.createController(el, { uri: uri(loaded), width: "100%", height: 80, theme: "dark" }, (c) => {
       if (mine !== visit) return c.destroy();
       controller = c;
       host.querySelector("iframe")?.setAttribute("title", "Spotify player");
@@ -138,7 +148,10 @@ async function open() {
         if (mine !== visit) return;
         // A loaded song without a length is still on its way
         if (state.status === "ready" && e.data.duration > 0) setProgress(Math.min(1, e.data.position / e.data.duration));
-        if (e.data.isPaused !== state.paused) set({ paused: e.data.isPaused });
+        // At the end Spotify says nothing about a pause, only that the position is the length
+        const ended = state.status === "ready" && e.data.duration > 0 && e.data.position >= e.data.duration - 20;
+        const paused = e.data.isPaused || ended;
+        if (paused !== state.paused || ended !== state.ended) set({ paused, ended });
       });
     });
     watch();
@@ -157,7 +170,16 @@ function drop() {
   document.getElementById("spotify-host")?.replaceChildren();
 }
 
+/** Silent at once; the card is taken away when it has left the screen. */
 export function close() {
-  drop();
-  set({ song: null, status: "loading", paused: true });
+  if (!state.song) return;
+  try {
+    controller?.pause();
+  } catch {}
+  clearTimeout(timer);
+  set({ song: null, paused: true, ended: false, leaving: true });
+  leaving = setTimeout(() => {
+    drop();
+    set({ status: "loading", leaving: false });
+  }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : LEAVING);
 }
