@@ -103,7 +103,7 @@ async function AlbumView({ id, until, later }: { id: string; until: number; late
       </div>
 
       <section className="wrap part" aria-labelledby="tracks-h">
-        <div className="head"><h2 id="tracks-h">Tracks</h2><PlayNote ids={spotify} /></div>
+        <div className="head"><h2 id="tracks-h">Tracks</h2><PlayNote ids={spotify} songs={album.tracks.length} /></div>
         <ol className="tracks wide">
           {album.tracks.map((t) => <TrackRow key={t.n} n={t.n} title={t.title} ms={t.ms} longest={longest}><PlayButton ids={spotify} at={t.n - 1} title={t.title} /></TrackRow>)}
         </ol>

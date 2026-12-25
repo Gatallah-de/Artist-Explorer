@@ -24,12 +24,22 @@ function Button({ ids, at, title }: { ids: Playable; at: number; title: string }
 }
 
 /** Said before the first click. Keeps its place while we don't know yet, so nothing jumps. */
-export function PlayNote({ ids }: { ids: Playable }) {
-  return <Suspense fallback={<Note hidden />}><Told ids={ids} /></Suspense>;
+export function PlayNote({ ids, songs }: { ids: Playable; songs?: number }) {
+  return <Suspense fallback={<Note hidden />}><Told ids={ids} songs={songs} /></Suspense>;
 }
 
-function Told({ ids }: { ids: Playable }) {
-  return <Note hidden={!use(ids).some(Boolean)} />;
+/** `songs`: how many the album has, to say when only some of them play. */
+function Told({ ids, songs }: { ids: Playable; songs?: number | undefined }) {
+  const found = use(ids); // empty if the lookup failed: then we don't know and say nothing
+  const { silent } = usePlayer();
+  const count = found.filter((v) => v && !silent.has(v[0]!)).length;
+  const few = songs && found.length > 0 && count < songs;
+  return (
+    <div className="told">
+      {few && <p className="tell">{count === 0 ? "None of these songs can be played here." : `${count} of ${songs} songs can be played here.`}</p>}
+      {(count > 0 || !few) && <Note hidden={count === 0} />}
+    </div>
+  );
 }
 
 const Note = ({ hidden }: { hidden: boolean }) => (

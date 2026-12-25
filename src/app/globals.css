@@ -121,10 +121,11 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 .tracks.wide { columns: 2; column-gap: 64px; }
 .tracks.wide li { break-inside: avoid; }
 
-.tracks .p { grid-area: 1 / 4 / span 2; align-self: center; height: 44px; margin-block: -10px; }
+.tracks .p { --off: calc((1.35em - 44px) / 2); grid-area: 1 / 4; height: 44px; margin-block: var(--off); /* level with the title */ }
 .play, .shut { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 4px; background: none; }
 .play:hover, .play[data-on] { background: var(--hi); color: var(--hi-ink); }
 .tell { font-size: 15px; }
+.told { display: flex; flex-wrap: wrap; gap: 0 20px; }
 
 /* Player: Spotify's own, unchanged. The page gets as much extra room at its end as the bar takes. */
 .player { --bar: 96px; position: fixed; z-index: 40; inset: auto 0 0; display: grid; grid-template-columns: minmax(280px, 720px) 44px; justify-content: center; align-items: center; gap: 12px; height: var(--bar); padding-inline: 16px; background: var(--bg); border-top: 2px solid var(--ink); outline: none; transition: background-color .35s, color .35s; }
