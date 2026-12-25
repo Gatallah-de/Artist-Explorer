@@ -39,7 +39,7 @@ export default function FavoritesPage() {
         </div>
         <MusicLink {...link} className="big wide-only" label={`Open ${now.title}`}><Cover id={now.cover} title={now.title} sizes="360px" eager decorative /></MusicLink>
       </div>
-      <Stripes items={items} on={now.id} onPick={setPicked} colours={colours} label="Your favourites" />
+      <Stripes items={items} on={now.id} onPick={setPicked} colours={colours} page={colours[now.cover ?? ""]} label="Your favourites" />
       <div className="wrap part">
         <Group colours={colours} title="Artists" items={favorites.filter((f) => f.kind === "artist")} />
         <Group colours={colours} title="Albums" items={favorites.filter((f) => f.kind === "album")} />

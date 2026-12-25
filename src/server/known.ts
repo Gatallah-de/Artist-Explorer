@@ -27,6 +27,9 @@ export const glimpseOf = (kind: Kind, id: string): { title: string; sub?: string
   (kind === "artist" ? knownArtist(id) : knownAlbum(id)) ?? (names.has(id) ? { ...names.get(id)!, ...(kind === "album" ? { cover: id } : {}) } : undefined);
 
 export const knownIds = () => ({ artists: Object.keys(artists), albums: Object.keys(albums) });
+const singles = new Set(data.singles);
+/** For "Surprise me": albums and EPs only. */
+export const surprises = Object.keys(albums).filter((id) => !singles.has(id));
 
 export type Hit = { id: string; title: string; sub?: string; cover?: string };
 

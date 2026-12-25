@@ -28,7 +28,7 @@ export default function HomeRecords({ items, colours, children }: Props) {
         </div>
         <MusicLink {...link} className="big wide-only" label={`Open ${now.title}`}><Record id={now.id}><Cover id={now.id} title={now.title} sizes="(min-width:1240px) 560px, 45vw" eager decorative sharp /></Record></MusicLink>
       </div>
-      <Stripes items={items} on={now.id} onPick={setPicked} colours={colours} label="Records to start with" sharp />
+      <Stripes items={items} on={now.id} onPick={setPicked} colours={colours} page={colours[picked]} label="Records to start with" sharp />
       <p className="wrap caption">Each stripe is a record in the colours of its cover. <span className="wide-only">Rest the mouse on one to open it.</span><span className="phone-only">Swipe along and tap one.</span></p>
     </>
   );

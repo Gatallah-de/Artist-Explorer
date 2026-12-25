@@ -19,11 +19,29 @@ async function openRow(page: Page, id: string) {
   return row.locator("li");
 }
 const opened = (page: Page) => page.evaluate(() => (window as unknown as { opened: number[] }).opened.splice(0));
-const openIsAt = (page: Page, x: number, y: number) =>
-  page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.closest("li")?.matches("[data-on]") ?? false, [x, y]);
+/** Is the open cover itself there, not just its stripe? */
+const coverIsAt = (page: Page, x: number, y: number) =>
+  page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.matches("li[data-on] .cover") ?? false, [x, y]);
+
+/** The open record is as wide as its cover, unless it is the first or last and nothing else can fill the gap. The row has no holes. */
+async function expectTidy(page: Page, at: number, where: string) {
+  const { cover, open, fill, holes, widest } = await page.evaluate(() => {
+    const row = document.querySelector("ul.stripes")!;
+    const boxes = [...row.children].map((li) => li.getBoundingClientRect());
+    const li = row.querySelector<HTMLElement>("[data-on]")!;
+    return {
+      cover: li.querySelector(".cover")!.getBoundingClientRect().width, open: li.getBoundingClientRect().width, fill: li.dataset.fill,
+      holes: boxes.slice(1).map((b, i) => Math.abs(b.left - boxes[i]!.right)), widest: boxes.at(-1)!.right - boxes[0]!.left - row.clientWidth,
+    };
+  });
+  if (fill) expect([0, await page.locator("ul.stripes li").count() - 1], where).toContain(at);
+  else expect(Math.abs(open - cover), where).toBeLessThan(1);
+  expect(Math.max(...holes), where).toBeLessThan(1);
+  expect(widest, where).toBeGreaterThan(-1);
+}
 
 for (const { count, by } of ROWS) {
-  test(`${count} records: a mouse held still opens one, and stays on it`, async ({ page, isMobile }) => {
+  test(`${count} records: a mouse held still opens one, and is on its cover`, async ({ page, isMobile }) => {
     test.skip(isMobile, "needs a mouse");
     test.setTimeout(90_000);
     const stripes = await openRow(page, by);
@@ -46,16 +64,16 @@ for (const { count, by } of ROWS) {
         await page.waitForTimeout(2000);
         const where = `stripe ${at + 1}, ${part}`;
         expect(await opened(page), where).toEqual([at]);
-        expect(await openIsAt(page, x, y), where).toBe(true);
-        expect((await stripes.nth(at).boundingBox())!.width, where).toBeGreaterThanOrEqual(Math.max(before.width, 300) - 1);
+        expect(await coverIsAt(page, x, y), where).toBe(true);
+        await expectTidy(page, at, where);
         await page.mouse.move(x, 1);
       }
     }
   });
 
-  test(`${count} records: a slow move opens them in order${count >= 10 ? ", a quick one none" : ""}`, async ({ page, isMobile }) => {
+  test(`${count} records: a slow move opens every one in order${count >= 10 ? ", a quick one none" : ""}`, async ({ page, isMobile }) => {
     test.skip(isMobile, "needs a mouse");
-    test.setTimeout(60_000);
+    test.setTimeout(150_000);
     const stripes = await openRow(page, by);
     const { y, height } = (await stripes.first().boundingBox())!;
     const width = page.viewportSize()!.width;
@@ -66,18 +84,26 @@ for (const { count, by } of ROWS) {
       await page.waitForTimeout(400);
       expect(await opened(page)).toEqual([]);
     }
-    for (let x = 1; x < width; x += 4) {
-      await page.mouse.move(x, y + height / 2);
-      await page.waitForTimeout(12);
+    const all = Array.from({ length: count }, (_, i) => i);
+    for (const [way, order] of [["right", all], ["left", [...all].reverse()]] as const) {
+      const at = (x: number) => (way === "right" ? x : width - x);
+      await page.mouse.move(at(1), y + height / 2);
+      await page.waitForTimeout(800);
+      // This one is open already. In a row that scrolls, the first ones can be out of sight at the start
+      const first = await stripes.evaluateAll((list) => list.findIndex((li) => li.hasAttribute("data-on")));
+      if (count < 40 || way === "left") expect(first).toBe(order[0]);
+      await opened(page);
+      const speed = count >= 10 ? 2 : 6; // px in 40 ms
+      for (let x = 1; x < width; x += speed) {
+        await page.mouse.move(at(x), y + height / 2);
+        await page.waitForTimeout(40);
+      }
+      // It may have stopped while they were gliding: then the next movement counts
+      await page.waitForTimeout(500);
+      await page.mouse.move(at(width - 3), y + height / 2);
+      await page.waitForTimeout(800);
+      expect(await opened(page), way).toEqual(order.slice(order.indexOf(first) + 1));
     }
-    // It may have stopped while they were gliding: then the next movement counts
-    await page.waitForTimeout(800);
-    await page.mouse.move(width - 5, y + height / 2);
-    await page.waitForTimeout(800);
-    const order = await opened(page);
-    expect(order.length).toBeGreaterThan(0);
-    expect(order).toEqual([...new Set(order)].sort((a, b) => a - b)); // never back to one before
-    expect(await openIsAt(page, width - 5, y + height / 2)).toBe(true);
   });
 }
 

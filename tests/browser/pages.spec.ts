@@ -1,3 +1,4 @@
+import known from "../../src/data/known.json" with { type: "json" };
 import { ALBUMS, ARTIST, BUSY, IDA, MISSING, NEIGHBOUR, NIGHT_FERRY, NO_COVER, OLD_ARTIST } from "../world.mjs";
 import { DAY, NIGHT } from "../../src/lib/colours";
 import { expect, test } from "./fixtures";
@@ -15,6 +16,31 @@ test("home opens in the site's own colours, and a stripe opens its record and br
   await expect(stripe).toHaveAttribute("data-on", "true");
   await expect.poll(async () => label.startsWith(`${await page.locator(".say h2").innerText()}, `)).toBe(true);
   await expect(page.locator("body")).not.toHaveCSS("background-color", rgb(DAY.bg));
+});
+
+test("surprise me never picks a single", async ({ request, isMobile }) => {
+  test.skip(isMobile, "the same everywhere");
+  const singles = new Set<string>(known.singles);
+  const picked = await Promise.all(Array.from({ length: 60 }, () => request.get("/api/surprise").then((r) => r.json())));
+  for (const { id, title } of picked) expect(singles.has(id), title).toBe(false);
+});
+
+test("large screens: everything lines up, and header, cover, stripes and caption fill the window", async ({ page, isMobile }) => {
+  test.skip(isMobile, "needs a large screen");
+  const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+  await page.setViewportSize({ width: 2560, height: 1265 });
+  await page.goto("/");
+  for (const part of [".top", ".hero", ".caption", "footer"]) expect(await box(part), part).toMatchObject({ x: 500, width: 1560 });
+  expect((await box(".big")).width).toBeCloseTo(640);
+  expect(await box(".stripes")).toMatchObject({ width: 2560, height: 380 });
+  const { y, height } = await box(".caption");
+  expect(y + height).toBeLessThanOrEqual(1265);
+  expect(y + height).toBeGreaterThan(1200);
+  for (const [width, high] of [[2560, 900], [1920, 950], [1600, 770]] as const) {
+    await page.setViewportSize({ width, height: high });
+    const row = await box(".stripes");
+    expect(row.y + row.height, `${width} x ${high}`).toBeLessThanOrEqual(high);
+  }
 });
 
 test("pages without a cover have the site's own colours, dark on a dark device", async ({ page }) => {

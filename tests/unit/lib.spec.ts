@@ -1,12 +1,23 @@
 import { expect, test } from "@playwright/test";
 import stored from "../../src/data/colours.json" with { type: "json" };
 import { cleanText, saysYears } from "../../src/lib/bio";
-import { contrast, DAY, inkOn, NIGHT, themeOf, type Palette } from "../../src/lib/colours";
+import { contrast, DAY, difference, inkOn, NIGHT, themeOf, VISIBLE, visibleOn, type Palette } from "../../src/lib/colours";
 import { connect, levelOf, mainRoles, type Graph, type Level } from "../../src/lib/connect";
 import { numberer } from "../../src/lib/credits";
 import { best } from "../../src/lib/find";
 import { isMbid, isSpotifyId, plain } from "../../src/lib/ids";
 import { roleNames, shortRoles } from "../../src/lib/roles";
+
+test("a stripe in the colour of the page can still be seen, others keep their colour", () => {
+  for (const { bg } of [DAY, NIGHT, themeOf([["#000000", 60], ["#ffffff", 40]])]) {
+    for (const hex of [bg, "#ffffff", "#000000", "#f4ecdc", "#101018", "#c8402f"]) {
+      const seen = visibleOn(bg, hex);
+      expect(difference(seen, bg)).toBeGreaterThanOrEqual(VISIBLE);
+      expect(difference(seen, bg)).toBeLessThan(Math.max(VISIBLE + 3, difference(hex, bg) + 0.01));
+      if (difference(hex, bg) >= VISIBLE) expect(seen).toBe(hex);
+    }
+  }
+});
 
 test("text on every page colour has enough contrast", () => {
   for (const palette of Object.values(stored) as unknown as Palette[]) {
