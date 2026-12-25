@@ -11,13 +11,13 @@ import "./globals.css";
 
 const font = Rethink_Sans({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font" });
 
-const description = "Look up an artist or album and see who played on it.";
+const description = "See who played on an album, and where else you’ve heard them.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Artist Explorer", template: "%s — Artist Explorer" },
+  title: { default: "Back Cover", template: "%s — Back Cover" },
   description,
-  openGraph: { title: "Artist Explorer", description, type: "website" },
+  openGraph: { title: "Back Cover", description, type: "website" },
   twitter: { card: "summary_large_image" },
 };
 

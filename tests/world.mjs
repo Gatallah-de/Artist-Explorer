@@ -5,7 +5,7 @@ import { join } from "node:path";
 // The server keeps answers between runs, so every run gets its own IDs and artist. Set in playwright.config.ts.
 const RUN = process.env.TEST_RUN ?? "00000000";
 /** Requests to services that have no made-up answer. Must stay empty. */
-export const UNEXPECTED = join(tmpdir(), `artist-explorer-${RUN}.log`);
+export const UNEXPECTED = join(tmpdir(), `back-cover-${RUN}.log`);
 const id = (n) => `${RUN}-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 export const ARTIST = { id: id(1), name: `The Paper Lanterns ${RUN}` };

@@ -15,7 +15,7 @@ export default function HomePage() {
   const records = [...first, ...rest.sort(() => Math.random() - 0.5)];
   return (
     <HomeRecords items={records} colours={knownColours(records.map((r) => r.id))}>
-      <h1 className="line">Look up an artist or album and see who played on it.</h1>
+      <h1 className="line">See who played on an album, and where else you’ve heard them.</h1>
       <Search large />
     </HomeRecords>
   );

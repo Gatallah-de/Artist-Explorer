@@ -10,7 +10,7 @@ export default function Header() {
   const path = usePathname();
   return (
     <header className="wrap top">
-      <Link href="/" className="brand">Artist Explorer</Link>
+      <Link href="/" className="brand">Back Cover</Link>
       <nav aria-label="Main">
         {MENU.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{label}</Link>)}
       </nav>

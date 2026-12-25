@@ -5,7 +5,7 @@ import MusicLink from "@/components/MusicLink";
 import Paint from "@/components/Paint";
 import { knownColours } from "@/server/colours";
 
-export const metadata: Metadata = { title: "About", description: "Where the data on Artist Explorer comes from.", alternates: { canonical: "/about" } };
+export const metadata: Metadata = { title: "About", description: "Where the data on Back Cover comes from.", alternates: { canonical: "/about" } };
 
 const RECORD = { id: "12fab6b9-4eaf-33b0-963e-cae03ac332fe", title: "Heaven or Las Vegas", sub: "Cocteau Twins, 1990" };
 
@@ -16,7 +16,7 @@ export default function AboutPage() {
       <div className="wrap hero">
         <div className="say">
           <h1 className="name">About</h1>
-          <p className="bio">Artist Explorer shows who played, sang and recorded an album, and what else an artist has made.</p>
+          <p className="bio">Back Cover shows who played, sang and recorded an album, and what else an artist has made.</p>
           <p className="bio">Every page takes its colours from the album cover. This one uses <MusicLink kind="album" {...RECORD} cover={RECORD.id}>{RECORD.title}</MusicLink> by Cocteau Twins.</p>
         </div>
         <span className="big wide-only"><Cover id={RECORD.id} title={RECORD.title} sizes="45vw" decorative /></span>
@@ -35,7 +35,7 @@ export default function AboutPage() {
       <section className="wrap part" aria-labelledby="privacy-h">
         <h2 id="privacy-h">Privacy</h2>
         <p className="bio">There is no login and no tracking, and your favourites stay in this browser. The site itself sets no cookies, but Spotify does once you play a song. <Link href="/privacy">More about privacy</Link></p>
-        <p className="bio">Built by George. The code is on <a href="https://github.com/Gatallah-de/Artist-Explorer">GitHub</a>.</p>
+        <p className="bio">Built by George. The code is on <a href="https://github.com/Gatallah-de/back-cover">GitHub</a>.</p>
       </section>
     </>
   );

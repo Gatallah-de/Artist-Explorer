@@ -4,8 +4,8 @@
 // Answers are kept in .cache/, so an interrupted run picks up where it stopped.
 import fs from "node:fs";
 import { createHash } from "node:crypto";
+import { USER_AGENT as UA } from "../src/lib/site.ts";
 
-const UA = "ArtistExplorer/1.0 (https://artist-explorer-gules.vercel.app)";
 const ARTISTS = 300;
 const ALBUMS = 600;
 const OUT = "src/data/known.json";

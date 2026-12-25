@@ -1,6 +1,8 @@
-# Artist Explorer
+# Back Cover
 
-Look up an artist or album and see who played on it: https://artist-explorer-gules.vercel.app
+Formerly Artist Explorer.
+
+Look up an artist or album and see who played on it: https://back-cover.vercel.app
 
 An album page lists the tracks and everyone in the credits, from the singer to the person who designed the cover. Click a name to see their other albums. An artist page shows the albums, the most played songs and similar artists. Every page takes its colours from the album cover.
 
@@ -31,8 +33,8 @@ It is built with Next.js, React and TypeScript, and runs on Vercel.
 You need Node.js 22.
 
 ```
-git clone https://github.com/Gatallah-de/Artist-Explorer.git
-cd Artist-Explorer
+git clone https://github.com/Gatallah-de/back-cover.git
+cd back-cover
 npm install
 npm run dev
 ```

@@ -3,8 +3,8 @@
 // Run: node scripts/build-colours.mjs   (Node 22.18 or newer, about 10 minutes)
 import fs from "node:fs";
 import { extract } from "../src/lib/extract.ts";
+import { USER_AGENT as UA } from "../src/lib/site.ts";
 
-const UA = "ArtistExplorer/1.0 (https://artist-explorer-gules.vercel.app)";
 const OUT = "src/data/colours.json";
 const colours = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : {};
 const save = () => fs.writeFileSync(OUT, JSON.stringify(colours) + "\n");
