@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { keepPicture, pictureOf } from "@/lib/motion";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { drawCover, keepPicture, pictureOf } from "@/lib/motion";
 
 type Props = { id?: string | undefined; title: string; sizes: string; className?: string; eager?: boolean; decorative?: boolean; /** Main colour of the cover, seen until it is there */ tint?: string | undefined };
 
 const WAITS = [1500, 4000]; // ms before trying a cover again
+const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 const never = () => () => undefined;
 const srcSet = (id: string) => [160, 320, 640].map((w) => `/cover/${id}/${w}.webp ${w}w`).join(", ");
 
@@ -20,6 +21,13 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
   const fromServer = useSyncExternalStore(never, () => false, () => true);
   const [ready, setReady] = useState(() => (id && !fromServer ? pictureOf(id) : undefined));
   const img = useRef<HTMLImageElement>(null);
+  // Usually the browser still has the file. If not, the picture is drawn from memory instead of loaded again.
+  const [drawn, setDrawn] = useState(false);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useBeforePaint(() => {
+    if (ready && !drawn && !img.current?.complete) setDrawn(true);
+    else if (ready && drawn && canvas.current) drawCover(canvas.current, ready.img, canvas.current.clientWidth);
+  }, [ready, drawn]);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -36,14 +44,14 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
   };
 
   useEffect(() => {
-    const el = img.current;
+    const el = img.current ?? canvas.current;
     if (!el || !id || !ready || ready.width >= 640 || el.clientWidth * devicePixelRatio <= ready.width * 1.1) return;
     let gone = false;
     const sharper = new Image();
     sharper.sizes = sizes;
     sharper.srcset = srcSet(id);
     sharper.decode().then(() => {
-      keepPicture(id, sharper.currentSrc);
+      keepPicture(id, sharper.currentSrc, sharper);
       if (!gone) setReady(pictureOf(id));
     }, () => undefined);
     return () => { gone = true; };
@@ -60,6 +68,7 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
   if (!id || missing) {
     return <span data-cover={id} className={`cover sleeve ${className}`} aria-hidden={decorative || undefined}><span>{title}</span></span>;
   }
+  if (drawn) return <canvas ref={canvas} data-cover={id} className={`cover ${className}`} {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": `Cover of ${title}` })} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img

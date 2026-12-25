@@ -46,12 +46,24 @@ const pictures = new Map<string, Picture>(); // cover: the sharpest picture the 
 const palettes: Palettes = {};
 
 export const pictureOf = (id: string) => pictures.get(id);
-export function keepPicture(id: string, src: string) {
+export function keepPicture(id: string, src: string, loaded?: HTMLImageElement) {
   const width = Number(/(\d+)\.webp/.exec(src)?.[1] ?? 0);
   if ((pictures.get(id)?.width ?? 0) >= width) return;
-  const img = new Image(); // holding on to it keeps the picture in memory, so it can be shown at once
+  // Holding on to the element keeps the picture in memory, so it can be shown at once
+  if (loaded) return void pictures.set(id, { src, width, img: loaded });
+  const img = new Image();
   img.src = src;
-  pictures.set(id, { src, width, img });
+  void img.decode().then(() => pictures.set(id, { src, width, img }), () => undefined);
+}
+/** Draws a loaded picture at once, cut to a square like the covers on the page. */
+export function drawCover(canvas: HTMLCanvasElement, from: HTMLImageElement | HTMLCanvasElement, width: number) {
+  const [w, h] = from instanceof HTMLImageElement ? [from.naturalWidth, from.naturalHeight] : [from.width, from.height];
+  const side = Math.min(w, h);
+  if (!side) return;
+  canvas.width = canvas.height = Math.min(640, Math.max(1, Math.round(width * devicePixelRatio)));
+  // No source rectangle: with srcset, a picture's own size isn't the size of its file
+  const [dw, dh] = [(canvas.width * w) / side, (canvas.width * h) / side];
+  canvas.getContext("2d")!.drawImage(from, (canvas.width - dw) / 2, (canvas.width - dh) / 2, dw, dh);
 }
 /** Loads a cover before it is needed. Resolves in any case, also when there is none. */
 export function fetchPicture(id: string, width: 160 | 320): Promise<void> {
@@ -59,7 +71,7 @@ export function fetchPicture(id: string, width: 160 | 320): Promise<void> {
   const img = new Image();
   if (width === 160) img.fetchPriority = "low"; // only a precaution, so everything else goes first
   img.src = `/cover/${id}/${width}.webp`;
-  return img.decode().then(() => keepPicture(id, img.src), () => undefined);
+  return img.decode().then(() => keepPicture(id, img.src, img), () => undefined);
 }
 export const keepPalettes = (all: Palettes) => { for (const id in all) if (all[id]) palettes[id] = all[id]; };
 /** Colours from earlier pages. Not used for the first page: there the server decides. */
@@ -87,12 +99,11 @@ function readPalette(img: HTMLImageElement): Palette | null {
 function lift(el: HTMLElement): Lifted {
   const box = boxOf(el);
   const id = el.dataset.cover ?? "";
-  const loaded = el instanceof HTMLImageElement && el.complete && el.naturalWidth ? el : pictures.get(id)?.img;
+  const loaded = el instanceof HTMLCanvasElement || (el instanceof HTMLImageElement && el.complete && el.naturalWidth) ? el : pictures.get(id)?.img;
   let copy: HTMLElement;
-  if (el instanceof HTMLImageElement) {
+  if (el instanceof HTMLImageElement || el instanceof HTMLCanvasElement) {
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = Math.min(640, Math.round(Math.max(box.width, 320) * devicePixelRatio));
-    if (loaded?.complete && loaded.naturalWidth) canvas.getContext("2d")!.drawImage(loaded, 0, 0, canvas.width, canvas.height);
+    if (loaded) drawCover(canvas, loaded, Math.max(box.width, 320));
     canvas.style.backgroundColor = el.style.backgroundColor;
     copy = canvas;
   } else copy = el.cloneNode(true) as HTMLElement;
