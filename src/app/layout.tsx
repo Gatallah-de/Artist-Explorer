@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { Rethink_Sans } from "next/font/google";
 import Header from "@/components/Header";
+import Player, { SkipToPlayer } from "@/components/Player";
 import { themeCss } from "@/lib/colours";
 import { ConvertFavorites } from "@/lib/favorites";
 import { SITE_URL } from "@/lib/site";
@@ -27,12 +29,14 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* Colours until a page sets its own */}
         <style>{themeCss()}</style>
         <a href="#main" className="skip">Skip to content</a>
+        <SkipToPlayer />
         <ConvertFavorites />
         <Header />
         <main id="main" tabIndex={-1}>{children}</main>
         <footer className="wrap">
-          Data from <a href="https://musicbrainz.org">MusicBrainz</a> and <a href="https://listenbrainz.org">ListenBrainz</a>, covers from the <a href="https://coverartarchive.org">Cover Art Archive</a>, texts from <a href="https://www.wikipedia.org">Wikipedia</a>. Covers belong to their owners.
+          Data from <a href="https://musicbrainz.org">MusicBrainz</a> and <a href="https://listenbrainz.org">ListenBrainz</a>, covers from the <a href="https://coverartarchive.org">Cover Art Archive</a>, texts from <a href="https://www.wikipedia.org">Wikipedia</a>. Covers belong to their owners. <Link href="/privacy">Privacy</Link>
         </footer>
+        <Player />
       </body>
     </html>
   );

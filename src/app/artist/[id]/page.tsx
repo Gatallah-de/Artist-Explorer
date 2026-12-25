@@ -10,13 +10,16 @@ import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
 import OldLink from "@/components/OldLink";
 import { LatePaint } from "@/components/Paint";
+import PlayButton, { PlayNote } from "@/components/PlayButton";
 import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
+import { cleanText, saysYears } from "@/lib/bio";
 import { isMbid, isSpotifyId } from "@/lib/ids";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours } from "@/server/colours";
 import { knownArtist } from "@/server/known";
-import { getArtist, getBio, getSimilar, getTopTracks, type Artist, type Release } from "@/server/music";
+import { getPlayable } from "@/server/spotify";
+import { getArtist, getBio, getSimilar, getTopTracks, type Artist, type Bio, type Release } from "@/server/music";
 
 export const maxDuration = 60;
 
@@ -84,8 +87,14 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
   const { name, area, begin, end, group, genres } = artist;
   const list = artist.albums.length ? artist.albums : artist.eps;
   const cover = knownArtist(id)?.cover ?? list.at(-1)?.id;
-  const facts = [area, begin && `${group ? "formed" : "born"} ${begin}`, end && `${group ? "split up" : "died"} ${end}`].filter(Boolean).join(", ");
-  const sentence = (s: string) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}. ` : "");
+  // undefined: didn’t load, null: there is no article
+  const bio = (artist.wikidata ? inTime(getBio(artist.wikidata), until) : Promise.resolve(null)).then(
+    (found) => found && { ...found, text: cleanText(found.text) }, () => undefined);
+  const facts = (years?: { begin: boolean; end: boolean }) => {
+    const parts = [area, years && !years.begin && begin && `${group ? "formed" : "born"} ${begin}`, years && !years.end && end && `${group ? "split up" : "died"} ${end}`];
+    const sentence = (s: string) => (s ? `${s.charAt(0).toUpperCase()}${s.slice(1)}. ` : "");
+    return sentence(parts.filter(Boolean).join(", ")) + sentence(genres.join(", "));
+  };
 
   const items = list.map((a, i) => {
     const next = list[i + 1];
@@ -98,9 +107,9 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
     <>
       <ArtistRecords items={items} first={cover} colours={knownColours(ids)} later={coloursOf(ids, until)} years={span}>
         <h1 className="name">{name}</h1>
-        <p>{sentence(facts)}{sentence(genres.join(", "))}</p>
+        <p><Suspense fallback={facts()}><Facts bio={bio} life={{ group, begin, end }} facts={facts} /></Suspense></p>
         <Suspense fallback={<Lines count={3}>Loading the text from Wikipedia</Lines>}>
-          <About name={name} wikidata={artist.wikidata} until={until} />
+          <About name={name} bio={bio} />
         </Suspense>
         <FavButton kind="artist" id={id} title={name} cover={cover} />
       </ArtistRecords>
@@ -111,19 +120,22 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
         ) : (
           <AlbumGrid title={artist.albums.length ? "Albums" : "EPs"} albums={list.map((a) => ({ id: a.id, title: a.title, sub: `${name}, ${a.year}`, year: a.year, plays: a.plays }))} />
         )}
-        <Suspense fallback={<section><h2>Most played songs</h2><Lines>Loading the songs</Lines></section>}><TopTracks id={id} until={until} /></Suspense>
+        <Suspense fallback={<section><h2>Most played songs</h2><Lines>Loading the songs</Lines></section>}><TopTracks id={id} name={name} until={until} /></Suspense>
       </div>
     </>
   );
 }
 
-async function About({ name, wikidata, until }: { name: string; wikidata?: string | undefined; until: number }) {
-  let bio;
-  try {
-    bio = wikidata ? await inTime(getBio(wikidata), until) : null;
-  } catch {
-    return <TryAgain>The text from Wikipedia didn’t load.</TryAgain>;
-  }
+type MaybeBio = Promise<Bio | null | undefined>;
+
+/** Our own years, unless the text from Wikipedia gives them: the two often disagree. */
+async function Facts({ bio, life, facts }: { bio: MaybeBio; life: Parameters<typeof saysYears>[1]; facts: (years: { begin: boolean; end: boolean }) => string }) {
+  return facts(saysYears((await bio)?.text ?? "", life));
+}
+
+async function About({ name, bio: loading }: { name: string; bio: MaybeBio }) {
+  const bio = await loading;
+  if (bio === undefined) return <TryAgain>The text from Wikipedia didn’t load.</TryAgain>;
   if (!bio) return <p>There is no Wikipedia article about {name}.</p>;
   return (
     <p className="bio">
@@ -145,8 +157,9 @@ async function Similar({ id, until }: { id: string; until: number }) {
   );
 }
 
-async function TopTracks({ id, until }: { id: string; until: number }) {
+async function TopTracks({ id, name, until }: { id: string; name: string; until: number }) {
   const tracks = await inTime(getTopTracks(id), until).catch(() => null);
+  const spotify = inTime(getPlayable(name, JSON.stringify((tracks ?? []).map((t) => [t.title, t.album ?? ""]))), until).catch(() => []);
   const longest = Math.max(1, ...(tracks ?? []).map((t) => t.ms ?? 0));
   return (
     <section aria-labelledby="tracks-h">
@@ -156,9 +169,12 @@ async function TopTracks({ id, until }: { id: string; until: number }) {
       ) : tracks.length === 0 ? (
         <p>No plays on ListenBrainz yet.</p>
       ) : (
+        <>
+        <PlayNote ids={spotify} />
         <ol className="tracks">
-          {tracks.map((t, i) => <TrackRow key={t.id} n={i + 1} title={t.title} sub={t.album} ms={t.ms} longest={longest} />)}
+          {tracks.map((t, i) => <TrackRow key={t.id} n={i + 1} title={t.title} sub={t.album} ms={t.ms} longest={longest}><PlayButton ids={spotify} at={i} title={t.title} /></TrackRow>)}
         </ol>
+        </>
       )}
     </section>
   );
