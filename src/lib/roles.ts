@@ -35,3 +35,9 @@ export function shortRoles(roles: Iterable<string>): string[] {
 
 /** ["vocals", "guitar", "piano"] becomes "vocals, guitar and piano". */
 export const joined = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0] ?? "");
+
+/** What someone did, as a line of its own. At most six roles: some people play a dozen instruments on one album. */
+export function didText(roles: string[]): string {
+  const text = joined(roles.length > 7 ? [...roles.slice(0, 6), `${roles.length - 6} more`] : roles);
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

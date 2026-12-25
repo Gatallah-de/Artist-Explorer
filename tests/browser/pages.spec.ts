@@ -5,11 +5,11 @@ test("home opens with Heaven or Las Vegas, and a stripe opens its record", async
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Heaven or Las Vegas" })).toBeVisible();
   const stripe = page.locator(".stripes li").nth(2);
-  const title = (await stripe.getByRole("link").getAttribute("aria-label"))!.split(", ")[0]!;
+  const label = (await stripe.getByRole("link").getAttribute("aria-label"))!; // "Title, artist, year"
   if (isMobile) await stripe.tap();
   else await stripe.hover();
   await expect(stripe).toHaveAttribute("data-on", "true");
-  await expect(page.locator(".say h2")).toHaveText(title);
+  await expect.poll(async () => label.startsWith(`${await page.locator(".say h2").innerText()}, `)).toBe(true);
 });
 
 test("an artist page shows the albums, most played first, and can sort them by year", async ({ page }) => {
@@ -126,7 +126,7 @@ test("addresses that lead nowhere say so", async ({ page }) => {
 });
 
 test("nothing is wider than the screen", async ({ page }) => {
-  for (const path of ["/", `/artist/${ARTIST.id}`, `/album/${NIGHT_FERRY}`, `/person/${IDA}`, "/favorites", "/about", "/privacy"]) {
+  for (const path of ["/", `/artist/${ARTIST.id}`, `/album/${NIGHT_FERRY}`, `/person/${IDA}`, "/favorites", "/explore", "/explore/connected?from=5441c29d-3602-4898-b1a1-b77fa23b8e50&to=561d854a-6a28-4aa7-8c99-323e6ce46c2a", "/about", "/privacy"]) {
     await page.goto(path);
     await expect(page.getByRole("heading").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);

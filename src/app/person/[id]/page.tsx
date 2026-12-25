@@ -9,10 +9,10 @@ import { LatePaint } from "@/components/Paint";
 import TryAgain from "@/components/TryAgain";
 import type { Palettes } from "@/lib/colours";
 import { isMbid } from "@/lib/ids";
-import { joined } from "@/lib/roles";
+import { didText } from "@/lib/roles";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours, tintOf } from "@/server/colours";
-import { getCreditsOf, getPerson, knownPerson, type Full, type Person, type Work } from "@/server/people";
+import { getCreditsOf, getPerson, knownPerson, type Full, type Person } from "@/server/people";
 
 export const maxDuration = 60;
 
@@ -63,12 +63,6 @@ async function Complete({ known, loading, ...shared }: Shared & { known: Person 
   return <Loading id={shared.id} page="person" known={{ title: "This page didn’t load" }} colours={{}} later={Promise.resolve({})} what="albums" instead={again} />;
 }
 
-/** At most six roles: some people play a dozen instruments on one album. */
-function did({ roles }: Work) {
-  const text = joined(roles.length > 7 ? [...roles.slice(0, 6), `${roles.length - 6} more`] : roles);
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
 function View({ id, came, person, cover, later, children }: Shared & { person: Person & { more?: boolean }; children?: React.ReactNode }) {
   const { name, works, artist } = person;
   const top = works.find((w) => w.id === cover);
@@ -93,7 +87,7 @@ function View({ id, came, person, cover, later, children }: Shared & { person: P
         <div className="wrap part">
           <AlbumGrid title={came ? "Other albums" : "Albums"} albums={works.map((w) => {
             const sub = [w.by, w.year].filter(Boolean).join(", ");
-            return { id: w.id, title: w.title, sub, line: sub, did: did(w), tint: tintOf(w.id), year: w.year, plays: w.plays };
+            return { id: w.id, title: w.title, sub, line: sub, did: didText(w.roles), tint: tintOf(w.id), year: w.year, plays: w.plays };
           })} sorted />
         </div>
       )}
