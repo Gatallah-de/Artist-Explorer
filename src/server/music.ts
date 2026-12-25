@@ -1,5 +1,6 @@
 import "server-only";
 import { isMbid, plain, type Kind } from "@/lib/ids";
+import { roleNames } from "@/lib/roles";
 import { USER_AGENT } from "@/lib/site";
 import { cached, MONTH, WEEK } from "./cache";
 import { knownMbid } from "./known";
@@ -24,6 +25,9 @@ export type Artist = {
 };
 
 const SKIP = new Set(["Compilation", "Live", "Remix", "Demo", "DJ-mix", "Interview", "Audiobook", "Audio drama", "Spokenword", "Field recording"]);
+
+/** Albums and EPs, but no live records, compilations and so on. */
+export const isMainAlbum = (type?: string, second?: string[]) => (type === "Album" || type === "EP") && !(second ?? []).some((s) => SKIP.has(s));
 
 function releases(rows: { id: string; title: string; date?: string; type?: string; second?: string[] }[], type: string): Release[] {
   return rows
@@ -144,36 +148,15 @@ function toAlbum(id: string, r: any): Album {
   } as Album);
 }
 
-const PLAIN_ROLE: Record<string, string> = {
-  membranophone: "drums", "drums (drum set)": "drums", "bass guitar": "bass", "electric bass guitar": "bass",
-  "treble recorder / alto recorder": "alto recorder", "lead vocals": "vocals", "other vocals": "vocals", vocal: "vocals",
-  instrument: "instruments", mix: "mixing", recording: "recording", engineer: "engineer", producer: "producer", "design/illustration": "design",
-};
-// Legal entries and dedications
-const NOT_A_CREDIT = new Set([
-  "phonographic copyright", "copyright", "licensor", "licensee", "publishing", "published", "legal representation", "booking",
-  "distributed", "manufactured", "pressed", "tribute", "dedicated to", "dedication", "named after", "commissioned", "previous attribution", "rights society",
-]);
-const QUALIFIERS = new Set(["guest", "additional", "solo", "minor", "co", "executive", "associate", "assistant"]);
-
-function roleNames(rel: any): string[] {
-  const attributes: string[] = rel.attributes ?? [];
-  if (rel.type === "instrument" || rel.type === "vocal") {
-    const named = attributes.filter((a) => !QUALIFIERS.has(a));
-    return (named.length ? named : [rel.type]).map((r) => PLAIN_ROLE[r] ?? r);
-  }
-  const prefix = attributes.filter((a) => a === "executive" || a === "assistant" || a === "co").join(" ");
-  return [`${prefix} ${PLAIN_ROLE[rel.type] ?? rel.type}`.trim()];
-}
-
 /** Everyone credited on any edition. Track numbers come from the usual edition only. */
 export function toCredits(main: any, all: any[]): Credits {
   const people = new Map<string, { name: string; roles: Map<string, Set<number>> }>();
   const add = (rel: any, n?: number) => {
-    if (!rel.artist || NOT_A_CREDIT.has(rel.type)) return;
+    const roles = rel.artist ? roleNames(rel) : [];
+    if (!roles.length) return;
     const p = people.get(rel.artist.id) ?? { name: rel.artist.name, roles: new Map() };
     people.set(rel.artist.id, p);
-    for (const role of roleNames(rel)) {
+    for (const role of roles) {
       const tracks = p.roles.get(role) ?? new Set<number>();
       p.roles.set(role, tracks);
       if (n) tracks.add(n);

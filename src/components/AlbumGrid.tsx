@@ -3,17 +3,17 @@ import { useEffect, useRef, useState } from "react";
 import Cover from "./Cover";
 import MusicLink from "./MusicLink";
 
-type Album = { id: string; title: string; sub: string; year?: number | undefined; plays?: number | undefined };
+type Album = { id: string; title: string; sub: string; year?: number | undefined; plays?: number | undefined; /** Shown instead of the year */ line?: string; /** What someone did on it */ did?: string };
 const START = 12;
 
-/** Albums of an artist: the most played first, or the newest. `albums` come oldest first. */
-export default function AlbumGrid({ title, albums }: { title: string; albums: Album[] }) {
-  const counted = albums.length > 1 && albums.some((a) => a.plays);
+/** Albums: the most played first, or the newest. They come oldest first, or `sorted` with the best first. */
+export default function AlbumGrid({ title, albums, sorted: best = false }: { title: string; albums: Album[]; sorted?: boolean }) {
+  const counted = albums.length > 1 && (best || albums.some((a) => a.plays));
   const [by, setBy] = useState<"plays" | "year">(counted ? "plays" : "year");
   const [all, setAll] = useState(false);
   const list = useRef<HTMLUListElement>(null);
-  const newest = [...albums].reverse();
-  const sorted = by === "plays" ? newest.sort((a, b) => (b.plays ?? 0) - (a.plays ?? 0)) : newest;
+  const newest = best ? [...albums].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)) : [...albums].reverse();
+  const sorted = by === "plays" ? (best ? albums : newest.sort((a, b) => (b.plays ?? 0) - (a.plays ?? 0))) : newest;
 
   // The button disappears, so the keyboard goes on with the first new album
   useEffect(() => {
@@ -37,7 +37,8 @@ export default function AlbumGrid({ title, albums }: { title: string; albums: Al
             <MusicLink kind="album" id={a.id} title={a.title} sub={a.sub} cover={a.id}>
               <Cover id={a.id} title={a.title} sizes="(min-width:820px) 190px, 45vw" decorative />
               <b>{a.title}</b>
-              <small>{a.year}</small>
+              <small>{a.line ?? a.year}</small>
+              {a.did && <small className="did">{a.did}</small>}
             </MusicLink>
           </li>
         ))}
