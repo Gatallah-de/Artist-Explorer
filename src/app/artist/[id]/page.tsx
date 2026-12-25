@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
+import AlbumGrid from "@/components/AlbumGrid";
 import ArtistRecords from "@/components/ArtistRecords";
 import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
@@ -101,24 +102,11 @@ async function ArtistView({ id, until }: { id: string; until: number }) {
       </ArtistRecords>
       <Suspense><Similar id={id} until={until} /></Suspense>
       <div className="wrap part split">
-        <section aria-labelledby="albums-h">
-          <h2 id="albums-h">{artist.albums.length || !list.length ? "Albums" : "EPs"}</h2>
-          {list.length === 0 ? (
-            <p>MusicBrainz lists no albums for {name}.</p>
-          ) : (
-            <ul className="covers">
-              {[...list].reverse().map((a) => (
-                <li key={a.id}>
-                  <MusicLink kind="album" id={a.id} title={a.title} sub={`${name}, ${a.year}`} cover={a.id}>
-                    <Cover id={a.id} title={a.title} sizes="(min-width:820px) 190px, 45vw" decorative />
-                    <b>{a.title}</b>
-                    <small>{a.year}</small>
-                  </MusicLink>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        {list.length === 0 ? (
+          <section><h2>Albums</h2><p>MusicBrainz lists no albums for {name}.</p></section>
+        ) : (
+          <AlbumGrid title={artist.albums.length ? "Albums" : "EPs"} albums={list.map((a) => ({ id: a.id, title: a.title, sub: `${name}, ${a.year}`, year: a.year, plays: a.plays }))} />
+        )}
         <Suspense fallback={<section><h2>Most played songs</h2><Lines>Loading the songs</Lines></section>}><TopTracks id={id} until={until} /></Suspense>
       </div>
     </>

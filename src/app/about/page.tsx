@@ -34,7 +34,7 @@ export default function AboutPage() {
       <section className="wrap part" aria-labelledby="privacy-h">
         <h2 id="privacy-h">Privacy</h2>
         <p className="bio">There is no login, no tracking and there are no cookies. Your favourites stay in this browser.</p>
-        <p className="bio">Built by George Atallah. The code is on <a href="https://github.com/Gatallah-de/Artist-Explorer">GitHub</a>.</p>
+        <p className="bio">Built by George. The code is on <a href="https://github.com/Gatallah-de/Artist-Explorer">GitHub</a>.</p>
       </section>
     </>
   );

@@ -68,6 +68,12 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 .covers b, .covers small { display: block; line-height: 1.3; }
 .covers b { margin-top: 8px; }
 
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
+.switch { display: flex; gap: 18px; }
+.switch button { min-height: 44px; padding: 0; border: 0; background: none; }
+.switch button:hover, .switch [aria-pressed=true] { text-decoration: underline; text-underline-offset: 7px; text-decoration-thickness: 3px; }
+.more { margin-top: 28px; }
+
 /* First screen */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: clamp(24px, 5vw, 72px); align-items: center; padding-block: 14px 40px; }
 .hero.small { grid-template-columns: minmax(0, 1fr) minmax(0, 360px); }

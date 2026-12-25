@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { knownIds } from "@/server/known";
-import { getAlbum, getArtist, getBio, getCredits, getSimilar, getTopTracks } from "@/server/music";
+import { getAlbum, getArtist, getBio, getCredits, getMembers, getSimilar, getTopTracks } from "@/server/music";
 import { idle } from "@/server/musicbrainz";
 
 export const maxDuration = 300;
@@ -23,7 +23,10 @@ export async function GET(req: NextRequest) {
       const artist = await getArtist(id);
       await Promise.all([getTopTracks(id), getSimilar(id), artist?.wikidata && getBio(artist.wikidata)]);
     }),
-    ...albums.map((id) => async () => void (await Promise.all([getAlbum(id), getCredits(id)]))),
+    ...albums.map((id) => async () => {
+      const [album] = await Promise.all([getAlbum(id), getCredits(id)]);
+      await Promise.all((album?.artists ?? []).map((a) => getMembers(a.id)));
+    }),
   ];
   const nights = 12;
   const first = Math.floor(((Math.floor(start / DAY) % nights) / nights) * jobs.length);

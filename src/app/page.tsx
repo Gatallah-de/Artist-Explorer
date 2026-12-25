@@ -3,11 +3,15 @@ import Search from "@/components/Search";
 import { knownColours } from "@/server/colours";
 import { homeRecords } from "@/server/known";
 
-// Static, in a new order every day
+// Static. Always opens with Heaven or Las Vegas; the others are in a new order every day
 export const revalidate = 86400;
 
+const OPENER = "12fab6b9-4eaf-33b0-963e-cae03ac332fe";
+
 export default function HomePage() {
-  const records = homeRecords().sort(() => Math.random() - 0.5);
+  const rest = homeRecords();
+  const first = rest.splice(rest.findIndex((r) => r.id === OPENER), 1);
+  const records = [...first, ...rest.sort(() => Math.random() - 0.5)];
   return (
     <HomeRecords items={records} colours={knownColours(records.map((r) => r.id))}>
       <h1 className="line">Look up an artist or album and see who played on it.</h1>

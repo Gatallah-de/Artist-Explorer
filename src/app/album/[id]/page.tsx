@@ -10,12 +10,13 @@ import { LatePaint } from "@/components/Paint";
 import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
 import type { Palettes } from "@/lib/colours";
+import { creditLines } from "@/lib/credits";
 import { longDate } from "@/lib/format";
 import { isMbid, isSpotifyId } from "@/lib/ids";
 import { inTime, PATIENCE, within } from "@/server/cache";
 import { coloursOf, knownColours } from "@/server/colours";
 import { knownAlbum } from "@/server/known";
-import { getAlbum, getCredits, type Album, type Credits } from "@/server/music";
+import { getAlbum, getCredits, getMembers, type Album, type Credits } from "@/server/music";
 
 export const maxDuration = 60;
 
@@ -104,7 +105,7 @@ async function AlbumView({ id, until, later }: { id: string; until: number; late
         <div className="wrap">
           <h2 id="credits-h">Credits</h2>
           <Suspense fallback={<Lines>Loading the credits from MusicBrainz, this can take a few seconds</Lines>}>
-            <CreditText id={id} until={until} main={album.artists.map((a) => a.id)} tracks={album.tracks.length} />
+            <CreditText id={id} until={until} main={album.artists.map((a) => a.id)} titles={album.tracks.map((t) => t.title)} />
           </Suspense>
         </div>
       </section>
@@ -119,8 +120,10 @@ async function AlbumView({ id, until, later }: { id: string; until: number; late
 const joined = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0] ?? "");
 
 /** The credits as one running text, like in a booklet. */
-async function CreditText({ id, until, main, tracks }: { id: string; until: number; main: string[]; tracks: number }) {
+async function CreditText({ id, until, main, titles }: { id: string; until: number; main: string[]; titles: string[] }) {
   let credits: Credits | null;
+  // Without the members, the order is a little less good
+  const members = Promise.all(main.map((a) => inTime(getMembers(a), until).catch(() => [])));
   try {
     credits = await inTime(getCredits(id), until);
   } catch {
@@ -129,17 +132,18 @@ async function CreditText({ id, until, main, tracks }: { id: string; until: numb
   if (!credits?.people.length) {
     return <p>MusicBrainz has no credits for this album yet. <a href={`https://musicbrainz.org/release-group/${id}`}>Anyone can add them.</a></p>;
   }
+  const lines = creditLines(credits, titles, new Set([...main, ...(await members).flat()]));
+  const numbered = (p: (typeof lines)[number]) => p.tracks.length > 0 && p.tracks.length < Math.min(12, titles.length) && !main.includes(p.id);
   return (
     <>
       <p className="credits">
-        {credits.people.map((p) => {
-          const on = [...new Set(p.roles.flatMap((r) => r.tracks))].sort((a, b) => a - b);
+        {lines.map((p) => {
           // Track numbers only help if someone is on a few tracks
-          const numbers = on.length > 0 && on.length < Math.min(12, tracks) && !main.includes(p.id) ? ` (${on.join(", ")})` : "";
-          return <span key={p.id}><b>{p.name}</b> {joined(p.roles.map((r) => r.role))}{numbers}. </span>;
+          const numbers = numbered(p) ? ` (${p.tracks.join(", ")})` : "";
+          return <span key={p.id}><b>{p.name}</b> {joined(p.roles)}{numbers}. </span>;
         })}
       </p>
-      <p className="note">Numbers are tracks.{credits.label && ` Released on ${credits.label}.`} From MusicBrainz.</p>
+      <p className="note">{lines.some(numbered) && "Numbers are tracks. "}{credits.label && `Released on ${credits.label}. `}From MusicBrainz.</p>
     </>
   );
 }

@@ -5,8 +5,8 @@ import { search, suggest, type Ranked } from "@/server/search";
 export const maxDuration = 30;
 
 function answer(artists: Ranked, albums: Ranked) {
-  // Artists always have more listeners than their albums, so albums get a head start
-  const first = albums.top + 0.6 > artists.top ? "album" : "artist";
+  // The group with the best match comes first
+  const first = albums.top > artists.top ? "album" : "artist";
   return { artists: artists.hits.slice(0, first === "artist" ? 4 : 3), albums: albums.hits.slice(0, 6), first };
 }
 
@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   if (params.get("known") || q.length < 2) return NextResponse.json(known, { headers });
   try {
     const [artists, albums] = await inTime(Promise.all([search("artist", q), search("album", q)]));
-    return NextResponse.json(answer(artists, albums), { headers });
+    return NextResponse.json(answer(artists, albums), { headers: artists.rough || albums.rough ? { "Cache-Control": "no-store" } : headers });
   } catch {
     return NextResponse.json(known, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
