@@ -25,15 +25,12 @@ export function contrast(a: string, b: string) {
 export const inkOn = (bg: string) => (contrast(bg, "#ffffff") >= 4.5 ? "#ffffff" : "#000000");
 
 const vivid = (hex: string) => Math.max(...rgb(hex)) - Math.min(...rgb(hex));
-const mix = (a: string, b: string, t: number) =>
-  "#" +
-  rgb(a)
-    .map((v, i) =>
-      Math.round(v + (rgb(b)[i]! - v) * t)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("");
+/** From colour a (t = 0) to colour b (t = 1). */
+function mix(a: string, b: string, t: number) {
+  const end = rgb(b);
+  const mixed = rgb(a).map((v, i) => Math.round(v + (end[i]! - v) * t));
+  return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
 
 /** CIELAB: here, the distance between two colours is about how different they look. */
 function lab(hex: string) {

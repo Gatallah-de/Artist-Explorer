@@ -26,13 +26,11 @@ const idOf = (bytes: Uint8Array) =>
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("")
     .replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
-const shorten = (title: string) =>
-  [...title].length > LONGEST
-    ? `${[...title]
-        .slice(0, LONGEST - 1)
-        .join("")
-        .trimEnd()}…`
-    : title;
+function shorten(title: string) {
+  const letters = [...title];
+  if (letters.length <= LONGEST) return title;
+  return `${letters.slice(0, LONGEST - 1).join("").trimEnd()}…`;
+}
 
 export function pack(all: Favorite[]): string {
   const bytes = shareable(all).flatMap(({ kind, id, title, cover }) => {

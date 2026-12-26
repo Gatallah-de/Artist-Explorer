@@ -94,12 +94,8 @@ export default function Search({ large = false }: { large?: boolean }) {
   const groups = toRows(size(known) ? known : found);
   if (size(known)) {
     const there = new Set(groups.flatMap(([, rows]) => rows.map((r) => r.id)));
-    groups.push([
-      "More",
-      toRows(found)
-        .flatMap(([, rows]) => rows)
-        .filter((r) => !there.has(r.id)),
-    ]);
+    const fromServer = toRows(found).flatMap(([, rows]) => rows);
+    groups.push(["More", fromServer.filter((r) => !there.has(r.id))]);
   }
   const rows = groups.flatMap(([, list]) => list);
 
@@ -128,16 +124,12 @@ export default function Search({ large = false }: { large?: boolean }) {
     void ahead(router, `/${rows[next]!.kind}/${rows[next]!.id}`);
   };
 
-  const message =
-    state === "loading"
-      ? rows.length
-        ? "Looking for more"
-        : "Searching"
-      : state === "busy"
-        ? "The search is busy right now."
-        : state === "done" && !rows.length
-          ? `Nothing found for “${term}”. Check the spelling, or try only the artist.`
-          : "";
+  let message = "";
+  if (state === "loading") message = rows.length ? "Looking for more" : "Searching";
+  if (state === "busy") message = "The search is busy right now.";
+  if (state === "done" && !rows.length) {
+    message = `Nothing found for “${term}”. Check the spelling, or try only the artist.`;
+  }
 
   return (
     <div

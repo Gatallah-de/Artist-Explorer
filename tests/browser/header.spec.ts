@@ -1,3 +1,5 @@
+// Tests for the header in windows of every width between phone and laptop.
+// Run by npm test.
 import { expect, test } from "./fixtures";
 
 test("nothing in the header overlaps between phone and laptop", async ({ page, isMobile }) => {
