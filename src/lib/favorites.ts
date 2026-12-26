@@ -67,6 +67,9 @@ const is = (kind: Kind, id: string) => (f: Favorite) => f.kind === kind && f.id 
 
 export const removeFavorite = (kind: Kind, id: string) => change((list) => list.filter((f) => !is(kind, id)(f)));
 
+/** Never changes one that is there already. */
+export const addFavorite = (item: Favorite) => change((list) => (list.some(is(item.kind, item.id)) ? list : [...list, item]));
+
 export const toggleFavorite = (item: Favorite) =>
   change((list) => (list.some(is(item.kind, item.id)) ? list.filter((f) => !is(item.kind, item.id)(f)) : [...list, item]));
 

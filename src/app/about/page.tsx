@@ -38,8 +38,7 @@ export default function AboutPage() {
           <div className="foot">
             <div>
               <dl className="made">
-                <dt>Idea and design</dt><dd>George</dd>
-                <dt>Code</dt><dd>George with Claude Code, on <a href="https://github.com/Gatallah-de/back-cover">GitHub</a></dd>
+                <dt>Made by:</dt><dd>George, <a href="https://github.com/Gatallah-de/back-cover">GitHub</a></dd>
                 <dt>Albums, credits</dt><dd><a href="https://musicbrainz.org">MusicBrainz</a></dd>
                 <dt>Plays, similar artists</dt><dd><a href="https://listenbrainz.org">ListenBrainz</a></dd>
                 <dt>Covers</dt><dd><a href="https://coverartarchive.org">Cover Art Archive</a></dd>

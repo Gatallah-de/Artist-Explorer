@@ -1,13 +1,13 @@
 "use client";
 import { useState } from "react";
 
-/** Shares the address of this page, or copies it where there is no share menu. */
-export default function Share({ title }: { title: string }) {
+/** Shares the address of this page or another one, or copies it where there is no share menu. */
+export default function Share({ title, url: other }: { title: string; url?: () => string }) {
   const [told, setTold] = useState("");
   async function share() {
-    const url = location.href;
+    const url = other?.() ?? location.href;
     if (typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) return void navigator.share({ title, url }).catch(() => undefined);
-    setTold(await navigator.clipboard.writeText(url).then(() => "Link copied.", () => "Copy the link from the address bar."));
+    setTold(await navigator.clipboard.writeText(url).then(() => "Link copied.", () => other ? "That didn’t work. Please try again." : "Copy the link from the address bar."));
   }
   return (
     <>

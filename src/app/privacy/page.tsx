@@ -22,8 +22,8 @@ export default function PrivacyPage() {
       </section>
       <section className="wrap part" aria-labelledby="stored-h">
         <h2 id="stored-h">What is stored</h2>
-        <p className="bio">Your favourites are saved in this browser and nowhere else. To load their covers and colours, and to update favourites from the old version of the site, the browser asks this site for them, without saying who you are.</p>
-        <p className="bio">The site runs on Vercel. Like every web host, Vercel processes the IP address and the address of each page you open, to deliver the site and keep it secure. See <a href="https://vercel.com/legal/privacy-policy">Vercel’s privacy policy</a>.</p>
+        <p className="bio">Your favourites are saved in this browser. If you share them, the list is in the link itself, in the part after the #, which browsers don’t send to any server. To load covers and colours, and to update favourites from the old version of the site, the browser asks this site for them, without saying who you are.</p>
+        <p className="bio">The site runs on Vercel. Like every web host, Vercel processes the IP address and the address of each page you open, to deliver the site and keep it secure. The two <a href="https://github.com/Gatallah-de/back-cover#for-your-own-programs">addresses for other programs</a> keep the IP address in memory for about a minute, to limit how often they can be asked. See <a href="https://vercel.com/legal/privacy-policy">Vercel’s privacy policy</a>.</p>
         <p className="bio">If updating an old favourite is slow, the site notes how long it took, but not which favourite it was.</p>
         <p className="bio">What you search for is sent from this site to MusicBrainz, without your IP address. Covers and texts also come through this site, so MusicBrainz, ListenBrainz, the Cover Art Archive and Wikipedia don’t see you.</p>
         <p className="bio">Questions? Ask on <a href="https://github.com/Gatallah-de/back-cover/issues">GitHub</a>.</p>

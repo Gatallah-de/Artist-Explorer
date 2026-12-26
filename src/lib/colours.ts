@@ -66,12 +66,15 @@ export function linesOf(palette: Palette, bg: string): [hex: string, width: numb
   return [first!, ...(second ? [second] : [])].map(([hex, share]) => [visibleOn(bg, hex), Math.min(4, Math.max(1, Math.round(share / 9)))]);
 }
 
+/** From dark to light, the way every stripe is drawn */
+export const bandsOrder = (palette: Palette): Palette => [...palette].sort((a, b) => luminance(a[0]) - luminance(b[0]));
+
 /** The colours of a cover as stripes, dark ones on top. Seen in its place until the cover is there. */
 export function bandsOf(palette?: Palette | null) {
   if (!palette?.length) return undefined;
   const all = palette.reduce((sum, [, share]) => sum + share, 0);
   let at = 0;
-  const stops = [...palette].sort((a, b) => luminance(a[0]) - luminance(b[0])).map(([hex, share]) => {
+  const stops = bandsOrder(palette).map(([hex, share]) => {
     const from = at;
     at += (share / all) * 100;
     return `${hex} ${from.toFixed(1)}% ${at.toFixed(1)}%`;

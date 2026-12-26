@@ -1,13 +1,16 @@
+import days from "../../src/data/days.json" with { type: "json" };
 import known from "../../src/data/known.json" with { type: "json" };
 import { ALBUMS, ARTIST, BUSY, IDA, MISSING, NEIGHBOUR, NIGHT_FERRY, NO_COVER, OLD_ARTIST } from "../world.mjs";
 import { DAY, NIGHT } from "../../src/lib/colours";
+import { recordOf, type Days } from "../../src/lib/days";
 import { expect, test } from "./fixtures";
 
 const rgb = (hex: string) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
 
 test("home opens in the site's own colours, and a stripe opens its record and brings its colours", async ({ page, isMobile }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Deathconsciousness" })).toBeVisible();
+  const today = await page.locator(".day h2").innerText();
+  await expect(page.getByText("Record of the day", { exact: true })).toBeVisible();
   await expect(page.locator("body")).toHaveCSS("background-color", rgb(DAY.bg));
   const stripe = page.locator(".stripes li").nth(2);
   const label = (await stripe.getByRole("link").getAttribute("aria-label"))!; // "Title, artist, year"
@@ -16,6 +19,32 @@ test("home opens in the site's own colours, and a stripe opens its record and br
   await expect(stripe).toHaveAttribute("data-on", "true");
   await expect.poll(async () => label.startsWith(`${await page.locator(".say h2").innerText()}, `)).toBe(true);
   await expect(page.locator("body")).not.toHaveCSS("background-color", rgb(DAY.bg));
+  await page.getByRole("button", { name: "Back to the record of the day" }).click();
+  await expect(page.locator(".day h2")).toHaveText(today);
+  await expect(page.locator("body")).toHaveCSS("background-color", rgb(DAY.bg));
+});
+
+test("the record of the day is the same on the home page and for other programs, and both can be cached", async ({ page, request, isMobile }) => {
+  test.skip(isMobile, "the same everywhere");
+  const answer = await request.get("/api/record-of-the-day");
+  const day = await answer.json();
+  const [id, title, artist, year] = recordOf(days as unknown as Days, day.date);
+  expect(day).toMatchObject({ title, artist, year, colour: expect.stringMatching(/^#[0-9a-f]{6}$/), page: expect.stringContaining(`/album/${id}`), cover: expect.stringContaining(`/cover/${id}/640.webp`) });
+  expect(answer.headers()["cache-control"]).toMatch(/s-maxage=[1-9]/);
+  await page.goto("/");
+  await expect(page.locator(".day h2")).toHaveText(title);
+  if (day.line) await expect(page.locator(".heard-on")).toHaveText(day.line);
+});
+
+test("other programs get a limited number of answers a minute", async ({ request, isMobile }) => {
+  test.skip(isMobile, "the same everywhere");
+  const headers = { "x-real-ip": "203.0.113.7" };
+  const all = [];
+  for (let i = 0; i < 65; i++) all.push(await request.get("/api/random", { headers })); // a new minute may begin on the way
+  const refused = all.find((r) => r.status() === 429)!;
+  expect(all.filter((r) => r.ok()).length).toBeGreaterThanOrEqual(30);
+  expect(Number(refused.headers()["retry-after"])).toBeGreaterThan(0);
+  expect(await all[0]!.json()).toMatchObject({ title: expect.any(String), year: expect.any(Number), page: expect.stringContaining("/album/") });
 });
 
 test("surprise me never picks a single", async ({ request, isMobile }) => {
@@ -62,7 +91,7 @@ test("home: cover and stripes fit into the window of a laptop, with every title"
 test("pages without a cover have the site's own colours, dark on a dark device", async ({ page }) => {
   for (const [colorScheme, theme] of [["light", DAY], ["dark", NIGHT]] as const) {
     await page.emulateMedia({ colorScheme });
-    for (const path of ["/", "/explore", "/explore/colour", "/explore/years", "/about", "/favorites", "/privacy", `/album/${MISSING}`]) {
+    for (const path of ["/", "/explore", "/explore/colour", "/explore/years", "/about", "/favorites", "/crate", "/privacy", `/album/${MISSING}`]) {
       await page.goto(path);
       await expect(page.locator("body"), path).toHaveCSS("background-color", rgb(theme.bg));
       await expect(page.locator("body"), path).toHaveCSS("color", rgb(theme.ink));
@@ -184,7 +213,7 @@ test("addresses that lead nowhere say so", async ({ page }) => {
 });
 
 test("nothing is wider than the screen", async ({ page }) => {
-  for (const path of ["/", `/artist/${ARTIST.id}`, `/album/${NIGHT_FERRY}`, `/person/${IDA}`, "/favorites", "/explore", "/explore/colour?c=2040c0", "/explore/years?year=1991", "/explore/connected?from=5441c29d-3602-4898-b1a1-b77fa23b8e50&to=561d854a-6a28-4aa7-8c99-323e6ce46c2a", "/about", "/privacy"]) {
+  for (const path of ["/", `/artist/${ARTIST.id}`, `/album/${NIGHT_FERRY}`, `/person/${IDA}`, "/favorites", "/crate", "/explore", "/explore/colour?c=2040c0", "/explore/years?year=1991", "/explore/connected?from=5441c29d-3602-4898-b1a1-b77fa23b8e50&to=561d854a-6a28-4aa7-8c99-323e6ce46c2a", "/about", "/privacy"]) {
     await page.goto(path);
     await expect(page.getByRole("heading").first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), path).toBeLessThanOrEqual(0);

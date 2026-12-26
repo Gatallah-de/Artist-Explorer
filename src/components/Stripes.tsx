@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as Pointer } from "react";
-import { DAY, luminance, NIGHT, themeOf, visibleOn, type Palette, type Palettes } from "@/lib/colours";
+import { bandsOrder, DAY, NIGHT, themeOf, visibleOn, type Palette, type Palettes } from "@/lib/colours";
 import type { Kind } from "@/lib/ids";
 import { askColours, fetchPicture, keepPalettes, pictureOf, wantColours } from "@/lib/motion";
 import Cover from "./Cover";
@@ -80,9 +80,9 @@ function loader() {
   };
 }
 
-type Props = { items: Item[]; on: string; onPick: (id: string) => void; colours: Palettes; /** The cover that gives the page its colours */ page: Palette | null | undefined; label: string; /** Their widest covers are stored */ sharp?: boolean; /** The row may change again in a moment: no large cover yet */ waiting?: boolean };
+type Props = { items: Item[]; /** Empty: none is open yet */ on: string; onPick: (id: string) => void; colours: Palettes; /** The cover that gives the page its colours */ page: Palette | null | undefined; label: string; /** Their widest covers are stored */ sharp?: boolean; /** The row may change again in a moment: no large cover yet */ waiting?: boolean };
 
-/** A row of records, each drawn in the colours of its cover. One of them is open. */
+/** A row of records, each drawn in the colours of its cover. One of them can be open. */
 export default function Stripes({ items, on, onPick, colours, page, label, sharp, waiting }: Props) {
   const timer = useRef<number>(undefined);
   const list = useRef<HTMLUListElement>(null);
@@ -257,5 +257,5 @@ function paintOn(bg: string | undefined, hex: string) {
 function Bands({ palette, bg }: { palette: Palette | null | undefined; bg: string | undefined }) {
   const [late] = useState(!palette?.length);
   if (!palette?.length) return <i className="blank" />;
-  return [...palette].sort((a, b) => luminance(a[0]) - luminance(b[0])).map(([hex, share], i) => <i key={i} data-late={late || undefined} style={{ ...paintOn(bg, hex), flexGrow: share } as CSSProperties} />);
+  return bandsOrder(palette).map(([hex, share], i) => <i key={i} data-late={late || undefined} style={{ ...paintOn(bg, hex), flexGrow: share } as CSSProperties} />);
 }

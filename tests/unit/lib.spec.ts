@@ -1,9 +1,14 @@
 import { expect, test } from "@playwright/test";
 import stored from "../../src/data/colours.json" with { type: "json" };
+import days from "../../src/data/days.json" with { type: "json" };
+import known from "../../src/data/known.json" with { type: "json" };
 import { cleanText, saysYears } from "../../src/lib/bio";
 import { contrast, DAY, difference, inkOn, NIGHT, themeOf, VISIBLE, visibleOn, type Palette } from "../../src/lib/colours";
 import { connect, levelOf, mainRoles, type Graph, type Level } from "../../src/lib/connect";
+import { MOST, pack, unpack } from "../../src/lib/crate";
 import { numberer } from "../../src/lib/credits";
+import { berlinDate, partsOf, recordOf, secondsLeft, type Days } from "../../src/lib/days";
+import type { Favorite } from "../../src/lib/favorites";
 import { best } from "../../src/lib/find";
 import { isMbid, isSpotifyId, plain } from "../../src/lib/ids";
 import { distance, hexFrom, roughly, strongest, toHex, toOklch } from "../../src/lib/oklch";
@@ -128,4 +133,46 @@ test("only whole colours are read from an address", () => {
   expect(hexFrom("#F08030")).toBe("#f08030");
   for (const wrong of ["red", "12345", "6536501", undefined, ["653650"]]) expect(hexFrom(wrong)).toBeUndefined();
   expect(roughly("#fffe03")).toBe("#ffff00");
+});
+
+test("the record of the day changes at midnight in Berlin, in summer and in winter", () => {
+  expect(berlinDate(Date.parse("2027-01-01T22:59:59Z"))).toBe("2027-01-01");
+  expect(berlinDate(Date.parse("2027-01-01T23:00:00Z"))).toBe("2027-01-02");
+  expect(berlinDate(Date.parse("2027-07-01T21:59:59Z"))).toBe("2027-07-01");
+  expect(berlinDate(Date.parse("2027-07-01T22:00:00Z"))).toBe("2027-07-02");
+  expect(secondsLeft(Date.parse("2027-07-01T21:59:50Z"))).toBe(10);
+});
+
+test("records of the day: none twice within a year, no artist twice within a month, never the same decade two days in a row", () => {
+  const list = days as unknown as Days;
+  const singles = new Set<string>(known.singles);
+  const day = (i: number) => new Date(Date.parse(list.start) + i * 86_400_000).toISOString().slice(0, 10);
+  const all = Array.from({ length: 3 * 366 }, (_, i) => recordOf(list, day(i)));
+  const lastRecord = new Map<string, number>();
+  const lastArtist = new Map<string, number>();
+  all.forEach(([id, title, artist, year, line, person], i) => {
+    const eve = day(i).endsWith("-12-24");
+    expect(id in known.albums && !singles.has(id), title).toBe(true);
+    expect(list.christmas.some((r) => r[0] === id), day(i)).toBe(eve);
+    expect(i - (lastRecord.get(id) ?? -1000), title).toBeGreaterThan(366);
+    expect(i - (lastArtist.get(artist) ?? -1000), `${artist}, ${day(i)}`).toBeGreaterThan(31);
+    lastRecord.set(id, i);
+    lastArtist.set(artist, i);
+    const next = all[i + 1];
+    if (next && !eve && !day(i + 1).endsWith("-12-24")) expect(Math.floor(next[3] / 10), day(i)).not.toBe(Math.floor(year / 10));
+    expect(Boolean(line)).toBe(Boolean(person));
+    if (line) expect(partsOf(line).name).not.toBe("");
+  });
+});
+
+test("a crate fits into a link and comes out the same", () => {
+  const album = (n: number, title: string): Favorite => { const id = `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`; return { kind: "album", id, title, cover: id }; };
+  const some: Favorite[] = [album(1, "Ágætis byrjun ★"), { kind: "artist", id: album(2, "").id, title: "방탄소년단", cover: album(3, "").id }, { kind: "artist", id: album(4, "").id, title: "No cover" }];
+  expect(unpack(pack(some))).toEqual(some);
+  // The latest ones, without those that only have an old Spotify ID
+  const many = Array.from({ length: 40 }, (_, i) => album(i, `Record ${i}`));
+  expect(unpack(pack([...many, { kind: "album", id: "0123456789012345678901", title: "Old" }]))).toEqual(many.slice(-MOST));
+  const [long] = unpack(pack([album(1, "🎵".repeat(200))]))!;
+  expect([...long!.title]).toHaveLength(60);
+  for (const broken of ["", "AQ", "%%%", "zzzz", pack(some).slice(0, -5)]) expect(unpack(broken), broken).toBeNull();
 });
