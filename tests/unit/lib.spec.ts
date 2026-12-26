@@ -10,7 +10,7 @@ import { numberer } from "../../src/lib/credits";
 import { berlinDate, partsOf, recordOf, secondsLeft, type Days } from "../../src/lib/days";
 import type { Favorite } from "../../src/lib/favorites";
 import { best } from "../../src/lib/find";
-import { isMbid, isSpotifyId, plain } from "../../src/lib/ids";
+import { isMbid, plain } from "../../src/lib/ids";
 import { distance, hexFrom, roughly, strongest, toHex, toOklch } from "../../src/lib/oklch";
 import { roleNames, shortRoles } from "../../src/lib/roles";
 
@@ -68,10 +68,9 @@ test("roles are short, and legal entries are no credits", () => {
   expect(shortRoles(["performer", "guitar family"])).toEqual(["guitar"]);
 });
 
-test("tells old and new addresses apart", () => {
+test("knows an ID when it sees one, and compares names without accents", () => {
   expect(isMbid("12fab6b9-4eaf-33b0-963e-cae03ac332fe")).toBe(true);
-  expect(isSpotifyId("3yY2gUcIsjMr8hjo51PoJ8")).toBe(true);
-  expect(isSpotifyId("12fab6b9-4eaf-33b0-963e-cae03ac332fe")).toBe(false);
+  expect(isMbid("3yY2gUcIsjMr8hjo51PoJ8")).toBe(false);
   expect(plain("Björk – “Homogénic”!")).toBe("bjork homogenic");
 });
 
@@ -169,9 +168,9 @@ test("a crate fits into a link and comes out the same", () => {
   const album = (n: number, title: string): Favorite => { const id = `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`; return { kind: "album", id, title, cover: id }; };
   const some: Favorite[] = [album(1, "Ágætis byrjun ★"), { kind: "artist", id: album(2, "").id, title: "방탄소년단", cover: album(3, "").id }, { kind: "artist", id: album(4, "").id, title: "No cover" }];
   expect(unpack(pack(some))).toEqual(some);
-  // The latest ones, without those that only have an old Spotify ID
+  // The latest ones, without those whose ID is broken
   const many = Array.from({ length: 40 }, (_, i) => album(i, `Record ${i}`));
-  expect(unpack(pack([...many, { kind: "album", id: "0123456789012345678901", title: "Old" }]))).toEqual(many.slice(-MOST));
+  expect(unpack(pack([...many, { kind: "album", id: "not an ID", title: "Broken" }]))).toEqual(many.slice(-MOST));
   const [long] = unpack(pack([album(1, "🎵".repeat(200))]))!;
   expect([...long!.title]).toHaveLength(60);
   for (const broken of ["", "AQ", "%%%", "zzzz", pack(some).slice(0, -5)]) expect(unpack(broken), broken).toBeNull();

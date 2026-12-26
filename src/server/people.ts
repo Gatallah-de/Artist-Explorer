@@ -9,7 +9,7 @@ import { musicbrainz } from "./musicbrainz";
 import { isMainAlbum } from "./music";
 
 /** An album someone is credited on, and what they did there. */
-export type Work = { id: string; title: string; by: string; year?: number; plays?: number; roles: string[] };
+type Work = { id: string; title: string; by: string; year?: number; plays?: number; roles: string[] };
 export type Person = { name: string; /** Has records of their own, so there is an artist page. */ artist: boolean; works: Work[] };
 
 /* ---------- Built-in index: people on at least two well-known albums ---------- */

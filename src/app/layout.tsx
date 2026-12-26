@@ -5,7 +5,6 @@ import Header from "@/components/Header";
 import Motion from "@/components/Motion";
 import Player, { SkipToPlayer } from "@/components/Player";
 import { themeCss } from "@/lib/colours";
-import { ConvertFavorites } from "@/lib/favorites";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -31,7 +30,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <style>{themeCss()}</style>
         <a href="#main" className="skip">Skip to content</a>
         <SkipToPlayer />
-        <ConvertFavorites />
         <Header />
         <main id="main" tabIndex={-1}>{children}</main>
         <footer className="wrap">

@@ -11,7 +11,7 @@ const NOT_A_CREDIT = new Set([
 ]);
 const QUALIFIERS = new Set(["guest", "additional", "solo", "minor", "co", "executive", "associate", "assistant"]);
 
-export const plainRole = (role: string) => PLAIN_ROLE[role] ?? role;
+const plainRole = (role: string) => PLAIN_ROLE[role] ?? role;
 
 /** What a MusicBrainz relationship says someone did. Empty if it isn't a credit. */
 export function roleNames(rel: any): string[] {

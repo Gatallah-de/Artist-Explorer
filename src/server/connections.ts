@@ -107,8 +107,8 @@ export function surprise(): { from: string; to: string } {
 
 /* ---------- The way between two of them ---------- */
 
-export type NameStep = { kind: "name"; id: string; name: string; /** The band they stand for here */ of?: string; band?: boolean };
-export type AlbumStep = { kind: "album"; id: string; title: string; sub: string; did: { name: string; what: string }[] };
+type NameStep = { kind: "name"; id: string; name: string; /** The band they stand for here */ of?: string; band?: boolean };
+type AlbumStep = { kind: "album"; id: string; title: string; sub: string; did: { name: string; what: string }[] };
 export type Step = NameStep | AlbumStep;
 export type Connection = { steps: Step[]; albums: number; ways: number; note?: string; /** Said instead of a number */ line?: string };
 

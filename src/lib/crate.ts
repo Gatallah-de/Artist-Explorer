@@ -11,7 +11,7 @@ const VERSION = 1;
 const [ARTIST, COVER] = [1, 2]; // flags: it is an artist, a cover follows
 const LONGEST = 60; // letters of a title, so the link stays short enough to paste into a chat
 
-/** The latest favourites that can be shared. Those from the old version of the site have no ID yet that works everywhere. */
+/** The latest favourites that can be shared. */
 export const shareable = (all: Favorite[]) => all.filter((f) => isMbid(f.id)).slice(-MOST);
 
 const bytesOf = (id: string) => id.replaceAll("-", "").match(/../g)!.map((pair) => parseInt(pair, 16));

@@ -1,12 +1,10 @@
 import "server-only";
-import { isMbid, plain, type Kind } from "@/lib/ids";
+import { plain } from "@/lib/ids";
 import { roleNames } from "@/lib/roles";
 import { USER_AGENT } from "@/lib/site";
 import { cached, MONTH, WEEK } from "./cache";
-import { knownMbid } from "./known";
 import { listenbrainz, listeners, similarArtists } from "./listenbrainz";
 import { musicbrainz } from "./musicbrainz";
-import { search } from "./search";
 
 /* ---------- Artist ---------- */
 
@@ -97,7 +95,7 @@ export const getMembers = cached("members", MONTH, async (id: string): Promise<s
 
 /* ---------- Album ---------- */
 
-export type Track = { n: number; title: string; ms?: number };
+type Track = { n: number; title: string; ms?: number };
 export type Album = {
   id: string;
   title: string;
@@ -105,9 +103,9 @@ export type Album = {
   artists: { id: string; name: string; join: string }[];
   tracks: Track[];
 };
-export type Person = { id: string; name: string; roles: { role: string; tracks: number[] }[] };
+type Person = { id: string; name: string; roles: { role: string; tracks: number[] }[] };
 /** `titles` are the tracks of the edition that the track numbers belong to. */
-export type Credits = { people: Person[]; titles: string[]; label?: string; release: string; spotify?: string };
+export type Credits = { people: Person[]; titles: string[]; label?: string };
 
 async function albumFromListenBrainz(id: string): Promise<Album | null> {
   const g = (await listenbrainz(`metadata/release_group/?release_group_mbids=${id}&inc=${encodeURIComponent("artist tag release recording")}`))[id];
@@ -128,7 +126,7 @@ const flatTracks = (r: any): any[] => (r?.media ?? []).flatMap((m: any) => m.tra
 
 const editions = cached("editions-2", MONTH, async (id: string): Promise<{ album: Album; credits: Credits } | null> => {
   const page = await musicbrainz(
-    `release?release-group=${id}&status=official&limit=12&inc=media+recordings+labels+artist-credits+release-groups+artist-rels+recording-level-rels+work-rels+work-level-rels+url-rels`,
+    `release?release-group=${id}&status=official&limit=12&inc=media+recordings+labels+artist-credits+release-groups+artist-rels+recording-level-rels+work-rels+work-level-rels`,
   );
   const all: any[] = page?.releases ?? [];
   if (!all.length) return null;
@@ -152,7 +150,7 @@ function toAlbum(id: string, r: any): Album {
 }
 
 /** Everyone credited on any edition. Track numbers come from the usual edition only. */
-export function toCredits(main: any, all: any[]): Credits {
+function toCredits(main: any, all: any[]): Credits {
   const people = new Map<string, { name: string; roles: Map<string, Set<number>> }>();
   const add = (rel: any, n?: number) => {
     const roles = rel.artist ? roleNames(rel) : [];
@@ -173,11 +171,10 @@ export function toCredits(main: any, all: any[]): Credits {
       for (const rel of rels) add(rel, r === main ? i + 1 : undefined);
     });
   }
-  const spotify = [main, ...all].flatMap((r) => r.relations ?? []).map((r: any) => r.url?.resource?.match(/open\.spotify\.com\/album\/(\w{22})/)?.[1]).find(Boolean);
   const label = main["label-info"]?.[0]?.label?.name;
   return {
     people: [...people].map(([id, p]) => ({ id, name: p.name, roles: [...p.roles].map(([role, t]) => ({ role, tracks: [...t].sort((a, b) => a - b) })) })),
-    titles: flatTracks(main).map((t) => t.title), release: main.id, ...(label ? { label } : {}), ...(spotify ? { spotify } : {}),
+    titles: flatTracks(main).map((t) => t.title), ...(label ? { label } : {}),
   };
 }
 
@@ -225,22 +222,3 @@ export const getBio = cached("bio", MONTH, async (wikidata: string): Promise<Bio
   const page = await get(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
   return page?.extract && page.type === "standard" ? { text: page.extract, url: page.content_urls.desktop.page } : null;
 });
-
-/* ---------- Old Spotify links ---------- */
-
-const lookUp = cached("spotify-id", WEEK, async (kind: string, spotifyId: string): Promise<string | null> => {
-  const isArtist = kind === "artist";
-  const page = await musicbrainz(`url?resource=https://open.spotify.com/${kind}/${spotifyId}&inc=${isArtist ? "artist" : "release"}-rels`);
-  const id = (page?.relations ?? []).map((r: any) => (isArtist ? r.artist : r.release)?.id).find(Boolean);
-  if (!id || isArtist) return id ?? null;
-  return (await musicbrainz(`release/${id}?inc=release-groups`))?.["release-group"]?.id ?? null;
-});
-
-/** The MusicBrainz ID for a Spotify ID, or null if MusicBrainz doesn't have the link. */
-export async function fromSpotifyId(kind: Kind, spotifyId: string, title = ""): Promise<string | null> {
-  const id = knownMbid(kind, spotifyId) ?? (await lookUp(kind, spotifyId));
-  if (id || kind !== "artist" || !title) return id;
-  // Artist favourites carry a name. Use it only if exactly one artist has that name.
-  const same = (await search("artist", title)).hits.filter((h) => plain(h.title) === plain(title));
-  return same.length === 1 && isMbid(same[0]!.id) ? same[0]!.id : null;
-}

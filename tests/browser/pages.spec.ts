@@ -1,6 +1,6 @@
 import days from "../../src/data/days.json" with { type: "json" };
 import known from "../../src/data/known.json" with { type: "json" };
-import { ALBUMS, ARTIST, BUSY, IDA, MISSING, NEIGHBOUR, NIGHT_FERRY, NO_COVER, OLD_ARTIST } from "../world.mjs";
+import { ALBUMS, ARTIST, BUSY, IDA, MISSING, NEIGHBOUR, NIGHT_FERRY, NO_COVER } from "../world.mjs";
 import { DAY, NIGHT } from "../../src/lib/colours";
 import { recordOf, type Days } from "../../src/lib/days";
 import { expect, test } from "./fixtures";
@@ -190,12 +190,6 @@ test("the big cover is there at once, and the sharp one takes its place without 
   await expect.poll(file).toContain("/640.webp");
   expect(await page.evaluate(() => (window as unknown as { seen: { empty: number } }).seen.empty)).toBe(0);
   expect(await cover.boundingBox()).toEqual(before);
-});
-
-test("an old Spotify link leads to the new address", async ({ page }) => {
-  await page.goto(`/artist/${OLD_ARTIST}`);
-  await expect(page).toHaveURL(`/artist/${ARTIST.id}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(ARTIST.name);
 });
 
 test("when no service answers, there is a message within 8 seconds", async ({ page }) => {

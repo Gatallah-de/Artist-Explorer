@@ -25,7 +25,7 @@ type Api = { createController(el: HTMLElement, options: object, done: (c: Contro
 
 const OFF: State = { song: null, status: "loading", paused: true, ended: false, leaving: false, silent: new Set() };
 const WAIT = 8000;
-export const LEAVING = 300; // ms the card takes to slide away
+const LEAVING = 300; // ms the card takes to slide away
 let state = OFF;
 let api: Promise<Api> | undefined;
 let controller: Controller | undefined;

@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import CleanAddress from "@/components/CleanAddress";
 import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
 import Fitted from "@/components/Fitted";
 import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
 import PersonLink from "@/components/PersonLink";
-import OldLink from "@/components/OldLink";
 import { LatePaint } from "@/components/Paint";
 import PlayButton, { PlayNote } from "@/components/PlayButton";
 import Record from "@/components/Record";
@@ -18,7 +17,7 @@ import type { Palettes } from "@/lib/colours";
 import { creditLines } from "@/lib/credits";
 import { joined } from "@/lib/roles";
 import { longDate } from "@/lib/format";
-import { isMbid, isSpotifyId } from "@/lib/ids";
+import { isMbid } from "@/lib/ids";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours } from "@/server/colours";
 import { glimpseOf, knownAlbum } from "@/server/known";
@@ -28,7 +27,7 @@ import { byline, getAlbum, getCredits, getMembers, type Album, type Credits } fr
 
 export const maxDuration = 60;
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string | string[]; by?: string | string[] }> };
+type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -45,18 +44,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function AlbumPage({ params, searchParams }: Props) {
+export default async function AlbumPage({ params }: Props) {
+  await connection(); // for every visit, never a page kept from the build or from someone else
   const { id } = await params;
-  if (isSpotifyId(id)) return <OldLink kind="album" id={id} title={String((await searchParams).t ?? "").slice(0, 200)} />;
   if (!isMbid(id)) notFound();
-  const until = deadline((await searchParams).by);
+  const until = deadline();
   getCredits(id).catch(() => undefined); // the slowest part, so it starts first
   const later = coloursOf([id], until);
   // A short head start: if the data is quick, the page arrives complete and with the right status code.
   if ((await within(getAlbum(id), 200)) === null) notFound();
   return (
     <>
-      <CleanAddress />
       <Suspense fallback={<Loading id={id} page="album" known={glimpseOf("album", id) ?? { title: "Loading", cover: id }} colours={knownColours([id])} later={later} what="tracks and credits" />}>
         <AlbumView id={id} until={until} later={later} />
       </Suspense>

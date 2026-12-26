@@ -5,7 +5,7 @@
  */
 import { appendFileSync } from "node:fs";
 import sharp from "sharp";
-import { ALBUMS, ARTIST, BUSY, IDA, LATE, NEIGHBOUR, OLD_ARTIST, PEOPLE, ROWS, UNEXPECTED, WIKIDATA } from "./world.mjs";
+import { ALBUMS, ARTIST, BUSY, IDA, LATE, NEIGHBOUR, PEOPLE, ROWS, UNEXPECTED, WIKIDATA } from "./world.mjs";
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 const albumOf = (id) => ALBUMS.find((a) => a.id === id);
@@ -57,7 +57,6 @@ function musicbrainz(url) {
   if (kind === "release" && query.get("release-group") === BUSY) return json({}, 503);
   if (kind === "release" && query.get("release-group")) return json({ releases: [albumOf(query.get("release-group"))].filter(Boolean).map(edition) });
   if (kind === "release") return json({ releases: [] });
-  if (kind === "url") return query.get("resource").endsWith(OLD_ARTIST) ? json({ relations: [{ artist: { id: ARTIST.id } }] }) : json({}, 404);
 }
 
 function listenbrainz(url, body) {

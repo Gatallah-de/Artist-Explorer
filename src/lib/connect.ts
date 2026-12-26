@@ -12,7 +12,7 @@ export const mainRoles = (roles: string[]) => [...roles].sort((a, b) => levelOf(
 
 /** Albums come most listened first, so a low number is a well-known album. People and albums are numbers here. */
 export type Graph = { albumsOf: Map<number, Level>[]; peopleOn: Map<number, Level>[] };
-export type Chain = { people: number[]; albums: number[] };
+type Chain = { people: number[]; albums: number[] };
 export type Found = { level: Level; chains: Chain[] };
 
 const WAYS = 8; // more than that and nobody presses "Another way"

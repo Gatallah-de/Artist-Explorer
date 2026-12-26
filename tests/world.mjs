@@ -11,7 +11,6 @@ const id = (n) => `${RUN}-0000-4000-8000-${String(n).padStart(12, "0")}`;
 export const ARTIST = { id: id(1), name: `The Paper Lanterns ${RUN}` };
 export const NEIGHBOUR = { id: id(2), name: "Salt Museum" };
 export const WIKIDATA = `Q${parseInt(RUN, 16)}000`;
-export const OLD_ARTIST = `PaperLanterns0${RUN}`; // a Spotify ID, as in links from before 2027
 
 export const IDA = id(12);
 export const PEOPLE = {

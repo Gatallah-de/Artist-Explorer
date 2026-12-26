@@ -5,7 +5,7 @@ export type Theme = { bg: string; ink: string; hi: string; two: string };
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
-export function luminance(hex: string) {
+function luminance(hex: string) {
   const [r, g, b] = rgb(hex).map((v) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
