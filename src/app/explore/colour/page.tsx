@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import ColourSearch from "@/components/ColourSearch";
 import { hexFrom } from "@/lib/oklch";
+import { preview } from "@/lib/preview";
 import { closest, spectrum } from "@/server/shelves";
 import "../pick.css";
 
@@ -11,8 +12,8 @@ const description = "Pick a colour and see the covers that match it.";
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const hex = hexFrom((await searchParams).c);
-  const cover = hex && closest(hex).items[0]!.id;
-  return { title, description, alternates: { canonical: "/explore/colour" }, openGraph: { title, description, ...(cover ? { images: [`/cover/${cover}/640.webp`] } : {}) } };
+  const cover = hex ? closest(hex).items[0]!.id : undefined;
+  return { title, description, alternates: { canonical: "/explore/colour" }, openGraph: preview({ title, description }, cover) };
 }
 
 export default async function ColourPage({ searchParams }: Props) {

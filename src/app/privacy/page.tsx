@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Paint from "@/components/Paint";
+import { preview } from "@/lib/preview";
 
-export const metadata: Metadata = { title: "Privacy", description: "What Back Cover stores, and what happens when you play a song.", alternates: { canonical: "/privacy" } };
+const title = "Privacy";
+const description = "What Back Cover stores, and what happens when you play a song.";
+export const metadata: Metadata = { title, description, alternates: { canonical: "/privacy" }, openGraph: preview({ title: `${title} — Back Cover`, description }) };
 
 export default function PrivacyPage() {
   return (

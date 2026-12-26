@@ -7,8 +7,11 @@ import { DAY, linesOf } from "@/lib/colours";
 import { knownColours } from "@/server/colours";
 import { homeRecords } from "@/server/known";
 import "./about.css";
+import { preview } from "@/lib/preview";
 
-export const metadata: Metadata = { title: "About", description: "What Back Cover shows, where the data comes from and who made it.", alternates: { canonical: "/about" } };
+const title = "About";
+const description = "What Back Cover shows, where the data comes from and who made it.";
+export const metadata: Metadata = { title, description, alternates: { canonical: "/about" }, openGraph: preview({ title: `${title} — Back Cover`, description }) };
 
 export default function AboutPage() {
   const records = homeRecords();
