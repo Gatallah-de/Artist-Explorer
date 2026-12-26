@@ -1,3 +1,5 @@
+// Finds the six main colours among the pixels of a picture.
+// Used by lib/extract.ts on the server and lib/pictures.ts in the browser.
 import type { Palette } from "./colours";
 
 /** Pictures are read at 48 × 48. */
@@ -21,7 +23,10 @@ export function extract(pixels: number[][]): Palette {
     centres = centres.map((c, i) => (counts[i] ? sums[i]!.map((v) => v / counts[i]!) : c));
   }
   return centres
-    .map((c, i): Palette[number] => ["#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join(""), Math.round((counts[i]! / pixels.length) * 100)])
+    .map((c, i): Palette[number] => [
+      "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join(""),
+      Math.round((counts[i]! / pixels.length) * 100),
+    ])
     .filter(([, share]) => share > 1)
     .sort((a, b) => b[1] - a[1]);
 }

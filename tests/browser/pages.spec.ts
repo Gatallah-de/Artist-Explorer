@@ -1,3 +1,5 @@
+// Tests for the home page, albums, artists and people.
+// Run by npm test.
 import days from "../../src/data/days.json" with { type: "json" };
 import known from "../../src/data/known.json" with { type: "json" };
 import { ALBUMS, ARTIST, BUSY, IDA, MISSING, NEIGHBOUR, NIGHT_FERRY, NO_COVER } from "../world.mjs";

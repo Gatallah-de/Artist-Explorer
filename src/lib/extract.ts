@@ -1,3 +1,5 @@
+// Reads the main colours from the file of a picture.
+// Used by server/colours.ts and scripts/build-colours.mjs.
 import sharp from "sharp";
 import type { Palette } from "./colours";
 import { extract as fromPixels, SIDE } from "./palette.ts";

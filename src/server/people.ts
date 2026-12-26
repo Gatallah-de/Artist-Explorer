@@ -1,3 +1,5 @@
+// Everyone in the credits: which albums they are on and what they did there.
+// Used by the pages of people and albums, and by connections.ts.
 import "server-only";
 import data from "@/data/people.json";
 import { rank } from "@/lib/credits";
@@ -10,7 +12,11 @@ import { isMainAlbum } from "./music";
 
 /** An album someone is credited on, and what they did there. */
 type Work = { id: string; title: string; by: string; year?: number; plays?: number; roles: string[] };
-export type Person = { name: string; /** Has records of their own, so there is an artist page. */ artist: boolean; works: Work[] };
+export type Person = {
+  name: string;
+  /** Has records of their own, so there is an artist page. */ artist: boolean;
+  works: Work[];
+};
 
 /* ---------- Built-in index: people on at least two well-known albums ---------- */
 
@@ -23,36 +29,47 @@ export const ordered = (roles: Iterable<string>) => shortRoles(roles).sort((a, b
 export function knownPerson(id: string): Person | undefined {
   const row = people[id];
   if (!row) return undefined;
-  const works = row[1].split(",").map((part): Work => {
-    const [at, roles] = part.split(":") as [string, string];
-    const [album, title, by, year] = albums[Number(at)]!;
-    return { id: album, title, by, ...(year ? { year } : {}), roles: ordered(roles.split(".").map((r) => data.roles[Number(r)]!)) };
+  const [name, credits] = row;
+  const works = credits.split(",").map((credit): Work => {
+    const [albumNumber, roleNumbers] = credit.split(":") as [string, string];
+    const [album, title, by, year] = albums[Number(albumNumber)]!;
+    const roles = roleNumbers.split(".").map((number) => data.roles[Number(number)]!);
+    return { id: album, title, by, ...(year ? { year } : {}), roles: ordered(roles) };
   });
-  return { name: row[0], artist: false, works };
+  return { name, artist: false, works };
 }
 
 /* ---------- Everything else ---------- */
 
-const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+const chunks = <T>(list: T[], size: number) =>
+  Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 
-/** Albums and EPs of these artists, without live records, compilations and the like. */
-async function ownAlbums(artists: string[]): Promise<{ all: Set<string>; main: Map<string, { artist: string; title: string; by: string; date?: string }> }> {
+type OwnAlbum = { artist: string; title: string; by: string };
+
+/** The records of these artists: `all` of them, and `main` without live records, compilations and the like. */
+async function ownAlbums(artists: string[]): Promise<{ all: Set<string>; main: Map<string, OwnAlbum> }> {
   const all = new Set<string>();
-  const main = new Map<string, { artist: string; title: string; by: string; date?: string }>();
-  const rows = (await Promise.all(chunks(artists, 12).map((ids) => listenbrainz(`metadata/artist/?artist_mbids=${ids.join(",")}&inc=${encodeURIComponent("artist release_group")}`)))).flat();
-  for (const a of rows) {
-    for (const g of a?.release_group ?? []) {
-      all.add(g.mbid);
-      if (isMainAlbum(g.type, g.secondary_types)) main.set(g.mbid, { artist: a.artist_mbid, title: g.name, by: g.artist_credit_name ?? a.name, ...(g.date ? { date: g.date } : {}) });
+  const main = new Map<string, OwnAlbum>();
+  const include = encodeURIComponent("artist release_group");
+  const answers = await Promise.all(
+    chunks(artists, 12).map((ids) => listenbrainz(`metadata/artist/?artist_mbids=${ids.join(",")}&inc=${include}`)),
+  );
+  for (const artist of answers.flat()) {
+    for (const album of artist?.release_group ?? []) {
+      all.add(album.mbid);
+      if (!isMainAlbum(album.type, album.secondary_types)) continue;
+      const by = album.artist_credit_name ?? artist.name;
+      main.set(album.mbid, { artist: artist.artist_mbid, title: album.name, by });
     }
   }
   return { all, main };
 }
 
-const VARIOUS = "89ad4ac3-39f7-470e-963a-56509c546377";
-const MOST = 225;
+const VARIOUS_ARTISTS = "89ad4ac3-39f7-470e-963a-56509c546377";
+const MOST = 225; // albums on a person's page
 type Roles = Record<string, string[]>;
 
+/** Collects roles under a key, such as an album, each role once. */
 const collect = () => {
   const found = new Map<string, Set<string>>();
   return {
@@ -60,22 +77,28 @@ const collect = () => {
       if (!key) return;
       const set = found.get(key) ?? new Set<string>();
       found.set(key, set);
-      for (const r of roles) set.add(r);
+      for (const role of roles) set.add(role);
     },
-    done: (): Roles => Object.fromEntries([...found].map(([k, v]) => [k, [...v]])),
+    done: (): Roles => Object.fromEntries([...found].map(([key, roles]) => [key, [...roles]])),
   };
 };
+
+// "(30th anniversary edition)" or "[Deluxe]" at the end of a title
+const EDITION = /\s*[([][^)\]]*(edition|remaster|deluxe|anniversary|expanded|reissue|bonus|mono|stereo)[^)\]]*[)\]]/gi;
 
 /**
  * "Hunky Dory (30th anniversary edition)" and "Hunky Dory" by the same artist are the same album.
  * Empty if the title can't tell: Weezer have several albums called Weezer.
  */
 function albumKey(title: string, by: string): string {
-  const name = plain(title.replace(/\s*[([][^)\]]*(edition|remaster|deluxe|anniversary|expanded|reissue|bonus|mono|stereo)[^)\]]*[)\]]/gi, ""));
+  const name = plain(title.replace(EDITION, ""));
   const artist = plain(by);
   return name && artist && name !== artist ? `${name}|${artist}` : "";
 }
-const credit = (x: any): string => (x["artist-credit"] ?? []).map((c: any) => c.name + (c.joinphrase ?? "")).join("");
+
+/** "Artist & Artist" of a song or a release. */
+const creditedTo = (item: any): string =>
+  (item["artist-credit"] ?? []).map((artist: any) => artist.name + (artist.joinphrase ?? "")).join("");
 
 /**
  * Everything a person is credited on. MusicBrainz lists songs and releases in one answer, and
@@ -84,86 +107,149 @@ const credit = (x: any): string => (x["artist-credit"] ?? []).map((c: any) => c.
  * album: one per title and artist, and none for editions of an album that is already in the list.
  */
 export const getCreditsOf = cached("credits-of", MONTH, async (id: string) => {
-  const a = await musicbrainz(`artist/${id}?inc=recording-rels+release-rels+release-group-rels+artist-credits`);
-  if (!a) return null;
-  const [albums, songs, releases] = [collect(), collect(), collect()];
-  const keys = new Map<string, string>(); // release: title and artist
-  const singer = new Map<string, string>(); // song: artist
-  for (const rel of a.relations ?? []) {
+  const person = await musicbrainz(`artist/${id}?inc=recording-rels+release-rels+release-group-rels+artist-credits`);
+  if (!person) return null;
+
+  // 1. Sort the credits: some are for an album, some for a song, some for one release of an album
+  const albums = collect();
+  const songs = collect();
+  const releases = collect();
+  const keyOfRelease = new Map<string, string>(); // title and artist
+  const artistOfSong = new Map<string, string>();
+  for (const rel of person.relations ?? []) {
     const roles = roleNames(rel);
     if (!roles.length) continue;
     if (rel.recording) {
       songs.add(rel.recording.id, roles);
-      singer.set(rel.recording.id, credit(rel.recording));
+      artistOfSong.set(rel.recording.id, creditedTo(rel.recording));
     } else if (rel.release) {
       releases.add(rel.release.id, roles);
-      keys.set(rel.release.id, albumKey(rel.release.title ?? "", credit(rel.release)));
-    } else if (rel.release_group) albums.add(rel.release_group.id, roles);
+      keyOfRelease.set(rel.release.id, albumKey(rel.release.title ?? "", creditedTo(rel.release)));
+    } else if (rel.release_group) {
+      albums.add(rel.release_group.id, roles);
+    }
   }
-  const bySong = songs.done();
-  const [maps, own] = await Promise.all([Promise.all(chunks(Object.keys(bySong).slice(0, 4000), 400).map(recordingAlbums)), ownAlbums([id])]);
+
+  // 2. Find the album of each song, and note which albums we know by title and artist
+  const rolesOfSong = songs.done();
+  const [answers, own] = await Promise.all([
+    Promise.all(chunks(Object.keys(rolesOfSong).slice(0, 4000), 400).map(recordingAlbums)),
+    ownAlbums([id]),
+  ]);
   const guessed: Record<string, Roles> = {};
   const byKey = new Map<string, string>();
-  for (const map of maps) for (const [song, [album, title]] of Object.entries(map)) {
-    (guessed[album] ??= {})[song] = bySong[song] ?? [];
-    byKey.set(albumKey(title, singer.get(song) ?? ""), album);
+  for (const albumOfSong of answers) {
+    for (const [song, [album, title]] of Object.entries(albumOfSong)) {
+      guessed[album] ??= {};
+      guessed[album][song] = rolesOfSong[song] ?? [];
+      byKey.set(albumKey(title, artistOfSong.get(song) ?? ""), album);
+    }
   }
   for (const [album, { title, by }] of own.main) {
     albums.add(album, []);
     byKey.set(albumKey(title, by), album);
   }
-  for (const w of knownPerson(id)?.works ?? []) byKey.set(albumKey(w.title, w.by), w.id);
+  for (const work of knownPerson(id)?.works ?? []) byKey.set(albumKey(work.title, work.by), work.id);
+
+  // 3. A release belongs to an album from step 2, or stays open. Of several editions only the first stays
   const open = collect();
-  const firstOf = new Map<string, string>();
+  const firstWithKey = new Map<string, string>();
   for (const [release, roles] of Object.entries(releases.done())) {
-    const key = keys.get(release) ?? "";
+    const key = keyOfRelease.get(release) ?? "";
     const album = key && byKey.get(key);
-    if (album) albums.add(album, roles);
-    else {
-      if (!firstOf.has(key)) firstOf.set(key, release);
-      open.add(key ? firstOf.get(key) : release, roles);
+    if (album) {
+      albums.add(album, roles);
+      continue;
     }
+    if (!firstWithKey.has(key)) firstWithKey.set(key, release);
+    open.add(key ? firstWithKey.get(key) : release, roles);
   }
-  return { name: a.name as string, albums: albums.done(), songs: guessed, releases: open.done(), own: [...own.main.keys()], notMain: [...own.all].filter((x) => !own.main.has(x)) };
+  return {
+    name: person.name as string,
+    albums: albums.done(),
+    songs: guessed,
+    releases: open.done(),
+    own: [...own.main.keys()],
+    notMain: [...own.all].filter((album) => !own.main.has(album)),
+  };
 });
 
 /** The album of each release. 100 per request. */
 const albumsOf = cached("albums-of", MONTH, async (releases: string): Promise<Record<string, string>> => {
-  const found = await musicbrainz(`release?limit=100&query=${encodeURIComponent(`reid:(${releases.split(",").join(" OR ")})`)}`);
-  return Object.fromEntries((found?.releases ?? []).flatMap((r: any) => (r["release-group"]?.id ? [[r.id, r["release-group"].id]] : [])));
+  const query = encodeURIComponent(`reid:(${releases.split(",").join(" OR ")})`);
+  const found = await musicbrainz(`release?limit=100&query=${query}`);
+  const withAlbum = (found?.releases ?? []).filter((release: any) => release["release-group"]?.id);
+  return Object.fromEntries(withAlbum.map((release: any) => [release.id, release["release-group"].id]));
 });
 
-/** Titles, years and plays of the most played albums. `input` is JSON: { albums, songs, own, notMain }. */
+/** What we know about each album, 75 per request. */
+async function aboutAlbums(albums: string[]): Promise<Record<string, any>> {
+  const include = encodeURIComponent("artist recording");
+  const answers = await Promise.all(
+    chunks(albums, 75).map((ids) =>
+      listenbrainz(`metadata/release_group/?inc=${include}&release_group_mbids=${ids.join(",")}`),
+    ),
+  );
+  return Object.assign({}, ...answers);
+}
+
+type Input = { albums: Roles; songs: Record<string, Roles>; own: string[]; notMain: string[] };
+
+/** Titles, years and plays of the most played albums. `input` is an Input as JSON, because the cache wants text. */
 const describe = cached("person-albums", MONTH, async (id: string, input: string): Promise<Work[]> => {
-  const { albums: sure, songs, own, notMain } = JSON.parse(input) as { albums: Roles; songs: Record<string, Roles>; own: string[]; notMain: string[] };
+  const { albums: sure, songs, own, notMain } = JSON.parse(input) as Input;
   const all = [...new Set([...Object.keys(sure), ...Object.keys(songs)])];
   const plays = await listeners("album", all.slice(0, 1000), "plays");
-  const most = all.sort((x, y) => (plays[y] ?? 0) - (plays[x] ?? 0)).slice(0, MOST);
-  const about: Record<string, any> = Object.assign({}, ...(await Promise.all(
-    chunks(most, 75).map((ids) => listenbrainz(`metadata/release_group/?inc=${encodeURIComponent("artist recording")}&release_group_mbids=${ids.join(",")}`)))));
-  const inIndex = new Set(knownPerson(id)?.works.map((w) => w.id));
+  const most = all.sort((a, b) => (plays[b] ?? 0) - (plays[a] ?? 0)).slice(0, MOST);
+  const about = await aboutAlbums(most);
+
   // Only an artist's own list says which records are live or compilations. Known albums need no check.
+  const inIndex = new Set(knownPerson(id)?.works.map((work) => work.id));
   const open = most.filter((album) => !inIndex.has(album) && !own.includes(album) && !notMain.includes(album));
-  const artists = [...new Set(open.map((album) => about[album]?.artist?.artists?.[0]?.artist_mbid as string | undefined))].filter((x): x is string => Boolean(x) && x !== VARIOUS && x !== id);
-  const theirs = await ownAlbums(artists);
-  const main = new Set([...own, ...(theirs.main.keys())]);
-  const other = new Set([...notMain, ...(theirs.all)]);
+  const firstArtists = new Set<string | undefined>(open.map((album) => about[album]?.artist?.artists?.[0]?.artist_mbid));
+  const toAsk = [...firstArtists].filter(
+    (artist): artist is string => Boolean(artist) && artist !== VARIOUS_ARTISTS && artist !== id,
+  );
+  const theirs = await ownAlbums(toAsk);
+  const main = new Set([...own, ...theirs.main.keys()]);
+  const listed = new Set([...notMain, ...theirs.all]);
+
+  /** Live, a compilation and the like, or by "Various Artists". */
+  const isLeftOut = (album: string) => {
+    if (inIndex.has(album)) return false;
+    const artists: any[] = about[album]?.artist?.artists ?? [];
+    const isVarious = artists.some((artist) => artist.artist_mbid === VARIOUS_ARTISTS);
+    return isVarious || (listed.has(album) && !main.has(album));
+  };
+
   return most.flatMap((album): Work[] => {
-    const g = about[album]?.release_group;
-    const by = about[album]?.artist;
-    if (!g?.name || !isMainAlbum(g.type, [])) return [];
-    if (!inIndex.has(album) && (by?.artists?.some((x: any) => x.artist_mbid === VARIOUS) || (other.has(album) && !main.has(album)))) return [];
+    const group = about[album]?.release_group;
+    if (!group?.name || !isMainAlbum(group.type, []) || isLeftOut(album)) return [];
     // A live version of a song doesn't put anyone on the studio album: it must be this very recording
-    const tracks: string[] = (about[album].recording?.mediums ?? []).flatMap((m: any) => (m.tracks ?? []).map((t: any) => t.recording_mbid));
-    const played = tracks.filter((t) => songs[album]?.[t]);
+    const discs: any[] = about[album].recording?.mediums ?? [];
+    const tracks: string[] = discs.flatMap((disc) => (disc.tracks ?? []).map((track: any) => track.recording_mbid));
+    const played = tracks.filter((track) => songs[album]?.[track]);
     if (!sure[album] && !played.length) return [];
-    const year = Number(g.date?.slice(0, 4));
-    const roles = ordered([...(sure[album] ?? []), ...played.flatMap((t) => songs[album]![t]!)]);
-    return [{ id: album, title: g.name, by: by?.name ?? "", ...(year ? { year } : {}), plays: plays[album] ?? 0, roles: roles.length ? roles : ["main artist"] }];
+    const year = Number(group.date?.slice(0, 4));
+    const roles = ordered([...(sure[album] ?? []), ...played.flatMap((track) => songs[album]![track]!)]);
+    return [
+      {
+        id: album,
+        title: group.name,
+        by: about[album].artist?.name ?? "",
+        ...(year ? { year } : {}),
+        plays: plays[album] ?? 0,
+        roles: roles.length ? roles : ["main artist"],
+      },
+    ];
   });
 });
 
-export type Full = Person & { partial: boolean; /** There may be more than we list */ more: boolean };
+export type Full = Person & {
+  partial: boolean;
+  /** There may be more than we list */
+  more: boolean;
+};
 
 /** All albums of a person. `partial` if some were still missing shortly before `until`; they are there next time. */
 export async function getPerson(id: string, until: number): Promise<Full | null> {
@@ -171,14 +257,30 @@ export async function getPerson(id: string, until: number): Promise<Full | null>
   if (!found) return null;
   const albums = collect();
   for (const [album, roles] of Object.entries(found.albums)) albums.add(album, roles);
-  for (const w of knownPerson(id)?.works ?? []) albums.add(w.id, w.roles);
+  for (const work of knownPerson(id)?.works ?? []) albums.add(work.id, work.roles);
+
   // Two requests at most: beyond 200 releases it's nearly always the same albums again
   const releases = chunks(Object.keys(found.releases).sort().slice(0, 200), 100);
   // Describing the albums takes about two seconds
-  const maps = await Promise.all(releases.map((ids) => inTime(albumsOf(ids.join(",")), until - 2500).catch(() => undefined)));
-  for (const map of maps) for (const [release, album] of Object.entries(map ?? {})) albums.add(album, found.releases[release] ?? []);
-  const works = await describe(id, JSON.stringify({ albums: albums.done(), songs: found.songs, own: found.own, notMain: found.notMain }));
-  return { name: found.name, artist: found.own.length > 0, works, partial: maps.includes(undefined), more: new Set([...Object.keys(albums.done()), ...Object.keys(found.songs)]).size > MOST };
+  const answers = await Promise.all(
+    releases.map((ids) => inTime(albumsOf(ids.join(",")), until - 2500).catch(() => undefined)),
+  );
+  for (const albumOfRelease of answers) {
+    for (const [release, album] of Object.entries(albumOfRelease ?? {})) {
+      albums.add(album, found.releases[release] ?? []);
+    }
+  }
+
+  const input: Input = { albums: albums.done(), songs: found.songs, own: found.own, notMain: found.notMain };
+  const works = await describe(id, JSON.stringify(input));
+  const all = new Set([...Object.keys(input.albums), ...Object.keys(found.songs)]);
+  return {
+    name: found.name,
+    artist: found.own.length > 0,
+    works,
+    partial: answers.includes(undefined),
+    more: all.size > MOST,
+  };
 }
 
 /* ---------- Links in the credits ---------- */
@@ -186,10 +288,10 @@ export async function getPerson(id: string, until: number): Promise<Full | null>
 /** Who of these people has records of their own, other than this album. One request for all of them. */
 const withOwnAlbums = cached("own-albums", MONTH, async (album: string, ids: string): Promise<string[]> => {
   const { main } = await ownAlbums(ids.split(","));
-  return [...new Set([...main].filter(([id]) => id !== album).map(([, g]) => g.artist))];
+  return [...new Set([...main].filter(([id]) => id !== album).map(([, own]) => own.artist))];
 });
 
-const onAnother = (person: string, album: string) => knownPerson(person)?.works.some((w) => w.id !== album) ?? false;
+const onAnother = (person: string, album: string) => knownPerson(person)?.works.some((work) => work.id !== album) ?? false;
 
 /** People with at least one other album. Only they get a link. */
 export async function linkable(album: string, ids: string[]): Promise<Set<string>> {

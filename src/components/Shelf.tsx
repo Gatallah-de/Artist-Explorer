@@ -1,4 +1,6 @@
 "use client";
+// A row of stripes that gives way to the next row, with the name of the open record.
+// Used by ColourSearch and Years.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Palette, Palettes } from "@/lib/colours";
 import MusicLink from "./MusicLink";
@@ -20,7 +22,14 @@ export function useAddress(search: string | undefined) {
   }, [search]);
 }
 
-type Props = Found & { /** Another name, another row */ name: string; on: string; onPick: (id: string) => void; page: Palette | null | undefined; label: string };
+type Props = Found & {
+  /** Another name, another row */
+  name: string;
+  on: string;
+  onPick: (id: string) => void;
+  page: Palette | null | undefined;
+  label: string;
+};
 
 /** A row of records that gives way softly to the next one, with the name of the open record under it. */
 export default function Shelf({ name, items, colours, on, onPick, page, label }: Props) {
@@ -53,8 +62,23 @@ export default function Shelf({ name, items, colours, on, onPick, page, label }:
 
   return (
     <>
-      <div ref={box} className="shelf" onScrollCapture={(e) => { if (e.target === before.current) scrolled.current = before.current.scrollLeft; }}>
-        <Stripes key={name} items={items} on={now.id} onPick={onPick} colours={colours} page={page} label={label} waiting={settled !== name} />
+      <div
+        ref={box}
+        className="shelf"
+        onScrollCapture={(e) => {
+          if (e.target === before.current) scrolled.current = before.current.scrollLeft;
+        }}
+      >
+        <Stripes
+          key={name}
+          items={items}
+          on={now.id}
+          onPick={onPick}
+          colours={colours}
+          page={page}
+          label={label}
+          waiting={settled !== name}
+        />
       </div>
       <div className="wrap now">
         <div>
@@ -62,7 +86,9 @@ export default function Shelf({ name, items, colours, on, onPick, page, label }:
           <p>{now.sub}</p>
         </div>
         <div className="actions">
-          <MusicLink kind="album" id={now.id} title={now.title} sub={now.sub} cover={now.id} className="button">Open album</MusicLink>
+          <MusicLink kind="album" id={now.id} title={now.title} sub={now.sub} cover={now.id} className="button">
+            Open album
+          </MusicLink>
           <Share title={label} />
         </div>
       </div>

@@ -1,8 +1,10 @@
 "use client";
+// The home page below the search: the record of the day, or the stripe someone opened.
+// Used by the home page.
 import { useRef } from "react";
 import type { Palettes } from "@/lib/colours";
 import { partsOf } from "@/lib/days";
-import { useKept } from "@/lib/motion";
+import { useKept } from "@/lib/motion/kept";
 import Cover from "./Cover";
 import Fitted from "./Fitted";
 import MusicLink from "./MusicLink";

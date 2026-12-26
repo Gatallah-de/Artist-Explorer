@@ -1,3 +1,5 @@
+// The record of the day for other programs, such as a Discord bot. Described in the README.
+// Asked by other programs only.
 import { NextRequest, NextResponse } from "next/server";
 import { berlinDate, secondsLeft } from "@/lib/days";
 import { answerOf, recordOfTheDay } from "@/server/days";

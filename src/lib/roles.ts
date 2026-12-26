@@ -1,3 +1,6 @@
+// Turns what MusicBrainz says about a role into words people use.
+// Used by the pages of albums and people, and by the server files about credits.
+
 const PLAIN_ROLE: Record<string, string> = {
   membranophone: "drums", "drums (drum set)": "drums", "bass guitar": "bass", "electric bass guitar": "bass",
   "treble recorder / alto recorder": "alto recorder", "lead vocals": "vocals", "other vocals": "vocals", vocal: "vocals",

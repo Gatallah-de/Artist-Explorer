@@ -1,3 +1,5 @@
+// The frame around every page: header, footer, player and font.
+// Next.js puts every page into it.
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Rethink_Sans } from "next/font/google";

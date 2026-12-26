@@ -1,3 +1,5 @@
+// Tests for the files in src/lib that need no browser.
+// Run by npm test.
 import { expect, test } from "@playwright/test";
 import stored from "../../src/data/colours.json" with { type: "json" };
 import days from "../../src/data/days.json" with { type: "json" };

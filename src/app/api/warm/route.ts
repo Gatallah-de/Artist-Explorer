@@ -1,3 +1,5 @@
+// Loads covers and pages at night, so they are quick during the day.
+// Called by Vercel at the times in vercel.json.
 import { NextRequest, NextResponse } from "next/server";
 import { checkCover } from "@/server/covers";
 import { knownIds } from "@/server/known";

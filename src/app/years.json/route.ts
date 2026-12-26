@@ -1,3 +1,5 @@
+// The most played records of every year in one file.
+// Loaded by Years, so the slider answers at once.
 import { recordsOf, YEARS } from "@/server/shelves";
 
 export const dynamic = "force-static";

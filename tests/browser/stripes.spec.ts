@@ -1,3 +1,5 @@
+// Tests for the row of stripes.
+// Run by npm test.
 import type { Page } from "@playwright/test";
 import { LATE, ROWS } from "../world.mjs";
 import { expect, test } from "./fixtures";

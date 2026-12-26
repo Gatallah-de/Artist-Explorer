@@ -1,3 +1,5 @@
+// What the site stores, and what happens when a song plays.
+// Next.js shows it at /privacy. Linked in the footer.
 import type { Metadata } from "next";
 import Paint from "@/components/Paint";
 import { preview } from "@/lib/preview";

@@ -1,3 +1,5 @@
+// Sends the main colours of covers.
+// Asked by lib/cover-colours.ts and by the page Favourites.
 import { NextRequest, NextResponse } from "next/server";
 import { isMbid } from "@/lib/ids";
 import { coloursOf } from "@/server/colours";

@@ -1,3 +1,5 @@
+// Sends album covers, made smaller.
+// Asked by Cover for every picture, and by WhatsApp and others for link previews.
 import { after } from "next/server";
 import sharp from "sharp";
 import { isMbid } from "@/lib/ids";

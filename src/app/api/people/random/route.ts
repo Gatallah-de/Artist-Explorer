@@ -1,3 +1,5 @@
+// Two well-known names for "Surprise me".
+// Asked by Connect.
 import { NextResponse } from "next/server";
 import { surprise } from "@/server/connections";
 

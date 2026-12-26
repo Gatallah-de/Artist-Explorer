@@ -1,4 +1,7 @@
-/** Pictures for the sleeves on the Explore page, made of shapes only. What moves has the class link, wheel or bar. */
+// The drawings on the sleeves in the crate.
+// Used by the page Explore.
+
+/* Made of shapes only. What moves has the class link, wheel or bar. */
 
 type Dot = readonly [x: number, y: number];
 const WAY: Dot[] = [[14, 66], [62, 22], [112, 74], [168, 30], [226, 62]];

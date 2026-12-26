@@ -1,3 +1,5 @@
+// Tells search engines which pages to leave alone.
+// Search engines read it at /robots.txt.
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 

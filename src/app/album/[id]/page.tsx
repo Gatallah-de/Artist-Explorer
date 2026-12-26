@@ -1,3 +1,5 @@
+// The page of an album: cover, tracks to play and everyone in the credits.
+// Next.js shows it at /album/<MusicBrainz ID>.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";

@@ -1,3 +1,5 @@
+// Tests for the search.
+// Run by npm test.
 import { ARTIST } from "../world.mjs";
 import { expect, test } from "./fixtures";
 

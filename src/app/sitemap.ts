@@ -1,3 +1,5 @@
+// The list of pages for search engines.
+// Search engines read it at /sitemap.xml.
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/site";
 import { knownIds } from "@/server/known";

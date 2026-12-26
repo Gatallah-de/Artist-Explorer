@@ -1,4 +1,6 @@
 "use client";
+// The button that saves an album or artist as a favourite.
+// Used by the pages of albums and artists, and by shared crates.
 import { addFavorite, toggleFavorite, useFavorites } from "@/lib/favorites";
 import type { Kind } from "@/lib/ids";
 

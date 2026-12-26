@@ -1,4 +1,6 @@
 "use client";
+// The back of a record sleeve, which turns over once per visit.
+// Used by the page About.
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 
 const TURNED = "ae:turned"; // in the session storage, so once per visit

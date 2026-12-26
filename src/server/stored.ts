@@ -1,3 +1,5 @@
+// Decides which covers we keep, and how large.
+// Used by covers.ts, /cover and the nightly job.
 import "server-only";
 import { berlinDate } from "@/lib/days";
 import { recordOfTheDay } from "./days";

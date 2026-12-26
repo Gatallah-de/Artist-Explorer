@@ -1,8 +1,11 @@
 "use client";
+// The button that opens a random album.
+// Used by the home page.
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ahead } from "@/lib/ahead";
-import { fetchPicture, leave } from "@/lib/motion";
+import { leave } from "@/lib/motion/leave";
+import { fetchPicture } from "@/lib/pictures";
 import { remember } from "./MusicLink";
 
 type Pick = { id: string; title: string; sub: string };

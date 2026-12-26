@@ -1,4 +1,6 @@
 "use client";
+// The favourites, kept in this browser only.
+// Used by FavButton, the page Favourites and SharedCrate.
 import { useSyncExternalStore } from "react";
 import type { Kind } from "./ids";
 

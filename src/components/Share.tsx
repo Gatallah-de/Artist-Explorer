@@ -1,4 +1,6 @@
 "use client";
+// The button that shares or copies a link.
+// Used by Favourites, Shelf and How are they connected.
 import { useState } from "react";
 
 /** Shares the address of this page or another one, or copies it where there is no share menu. */

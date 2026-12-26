@@ -1,4 +1,6 @@
 "use client";
+// What an album, artist or person looks like until everything is there.
+// Used by these three pages.
 import type { ReactNode } from "react";
 import type { Palettes } from "@/lib/colours";
 import Cover from "./Cover";
@@ -8,7 +10,8 @@ import Paint, { WithColours } from "./Paint";
 
 type Props = {
   id: string; page: "artist" | "album" | "person"; known?: Glimpse | undefined; colours: Palettes; later: Promise<Palettes>; what: string;
-  /** Shown in place of the waiting lines */ instead?: ReactNode;
+  /** Shown in place of the waiting lines */
+  instead?: ReactNode;
 };
 
 /** Shown while a page loads: name, cover and colours if we have them. Everything has the size it will have later, so nothing jumps. */

@@ -1,3 +1,5 @@
+// Tests for favourites and shared crates.
+// Run by npm test.
 import { ARTIST, NIGHT_FERRY } from "../world.mjs";
 import type { Page } from "@playwright/test";
 import { DAY } from "../../src/lib/colours";

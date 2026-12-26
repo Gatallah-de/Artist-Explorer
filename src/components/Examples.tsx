@@ -1,3 +1,5 @@
+// A few pairs of names to start with.
+// Used by the pages Explore and How are they connected.
 import Link from "next/link";
 import { connectedHref } from "@/lib/connect";
 

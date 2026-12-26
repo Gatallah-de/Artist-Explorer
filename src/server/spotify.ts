@@ -1,3 +1,5 @@
+// Finds out which songs Spotify can play.
+// Used by the pages of albums and artists for their play buttons.
 import "server-only";
 import { plain } from "@/lib/ids";
 import { USER_AGENT } from "@/lib/site";

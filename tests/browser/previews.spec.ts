@@ -1,3 +1,5 @@
+// Tests for link previews.
+// Run by npm test.
 import sharp from "sharp";
 import { ARTIST, NIGHT_FERRY, NO_COVER } from "../world.mjs";
 import { expect, test } from "./fixtures";

@@ -1,3 +1,5 @@
+// Title and link preview for the favourites, because their page runs in the browser and can't have any itself.
+// Next.js puts the page Favourites into it.
 import type { Metadata } from "next";
 import { preview } from "@/lib/preview";
 

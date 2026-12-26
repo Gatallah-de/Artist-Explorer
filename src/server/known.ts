@@ -1,3 +1,5 @@
+// What we know about artists and albums without asking anyone.
+// Used by the pages, the search and the nightly job.
 import "server-only";
 import famous from "@/data/famous.json";
 import data from "@/data/known.json";

@@ -1,3 +1,5 @@
+// Searches artists and albums in our list and at MusicBrainz.
+// Used by /api/search.
 import "server-only";
 import famous from "@/data/famous.json";
 import { best, matches, row, type Candidate, type Ranked, type Row } from "@/lib/find";

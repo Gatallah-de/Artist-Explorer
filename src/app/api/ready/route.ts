@@ -1,3 +1,5 @@
+// Says whether a page can be loaded in advance without asking any other service.
+// Asked by lib/ahead.ts when the mouse rests on a link.
 import { NextRequest, NextResponse } from "next/server";
 import { isMbid } from "@/lib/ids";
 import { isCached } from "@/server/cache";

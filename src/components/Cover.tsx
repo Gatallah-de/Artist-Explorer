@@ -1,8 +1,21 @@
 "use client";
+// An album cover that gets sharper step by step, or a plain sleeve if there is none.
+// Used wherever a cover is shown.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { drawCover, keepPicture, pictureOf, widthOf } from "@/lib/motion";
+import { drawCover, keepPicture, pictureOf, widthOf } from "@/lib/pictures";
 
-type Props = { id?: string | undefined; title: string; sizes: string; className?: string; eager?: boolean; decorative?: boolean; /** Main colour of the cover, seen until it is there */ tint?: string | undefined; /** The widest picture is stored too, so it can load right away */ sharp?: boolean | undefined };
+type Props = {
+  id?: string | undefined;
+  title: string;
+  sizes: string;
+  className?: string;
+  eager?: boolean;
+  decorative?: boolean;
+  /** Main colour of the cover, seen until it is there */
+  tint?: string | undefined;
+  /** The widest picture is stored too, so it can load right away */
+  sharp?: boolean | undefined;
+};
 
 const WAITS = [1500, 4000]; // ms before trying a cover again
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -44,7 +57,12 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
    * so 320 is always there first.
    */
   const gone = useRef(false);
-  useEffect(() => { gone.current = false; return () => { gone.current = true; }; }, []);
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+    };
+  }, []);
   const sharpening = useRef(false);
   async function sharpen(have: number) {
     if (!id || sharpening.current) return;
@@ -56,7 +74,8 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
       const next = new Image();
       if (!eager) next.fetchPriority = "low";
       next.src = `/cover/${id}/${width}.webp`;
-      if (!(await next.decode().then(() => true, () => false))) break;
+      const isLoaded = await next.decode().then(() => true, () => false);
+      if (!isLoaded) break;
       keepPicture(id, next.src, next);
       have = width;
       if (!gone.current) setReady(pictureOf(id));
@@ -66,8 +85,15 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
 
   /** Slow or failed: that happens with new covers, and a second try usually works. */
   const failed = async () => {
-    const status = await fetch(img.current?.currentSrc || `/cover/${id}/320.webp`).then(async (r) => { await r.blob(); return r.status; }).catch(() => 0);
-    if (status === 404 || (status !== 200 && attempt >= WAITS.length) || attempt > WAITS.length) return setMissing(true);
+    const status = await fetch(img.current?.currentSrc || `/cover/${id}/320.webp`)
+      .then(async (r) => {
+        await r.blob();
+        return r.status;
+      })
+      .catch(() => 0);
+    const hasNone = status === 404;
+    const triedEnough = attempt > WAITS.length || (status !== 200 && attempt === WAITS.length);
+    if (hasNone || triedEnough) return setMissing(true);
     timer.current = setTimeout(() => setAttempt(attempt + 1), status === 200 ? 0 : WAITS[attempt]);
   };
 
@@ -84,9 +110,22 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
   }, []);
 
   if (!id || missing) {
-    return <span data-cover={id} className={`cover sleeve ${className}`} aria-hidden={decorative || undefined}><span>{title}</span></span>;
+    return (
+      <span data-cover={id} className={`cover sleeve ${className}`} aria-hidden={decorative || undefined}>
+        <span>{title}</span>
+      </span>
+    );
   }
-  if (drawn) return <canvas ref={canvas} data-cover={id} className={`cover ${className}`} {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": `Cover of ${title}` })} />;
+  if (drawn) {
+    return (
+      <canvas
+        ref={canvas}
+        data-cover={id}
+        className={`cover ${className}`}
+        {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": `Cover of ${title}` })}
+      />
+    );
+  }
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -94,7 +133,9 @@ function Picture({ id, title, sizes, className = "", eager = false, decorative =
       ref={img}
       data-cover={id}
       className={`cover ${className}`}
-      {...(ready ? { src: ready.src } : { src: `/cover/${id}/320.webp`, srcSet: srcSet(id, sharp ? [160, 320, 640] : [160, 320]), sizes })}
+      {...(ready
+        ? { src: ready.src }
+        : { src: `/cover/${id}/320.webp`, srcSet: srcSet(id, sharp ? [160, 320, 640] : [160, 320]), sizes })}
       alt={decorative ? "" : `Cover of ${title}`}
       width={320}
       height={320}

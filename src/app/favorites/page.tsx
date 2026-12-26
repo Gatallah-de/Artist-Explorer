@@ -1,4 +1,6 @@
 "use client";
+// The records and artists someone saved, as stripes and as a list, with sharing and the picture to download.
+// Next.js shows it at /favorites.
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import Cover from "@/components/Cover";

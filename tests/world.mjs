@@ -1,7 +1,8 @@
+// The made-up artists and albums of the tests.
+// Used by the tests and by fake-services.mjs.
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** The made-up artists and albums of the tests. */
 // The server keeps answers between runs, so every run gets its own IDs and artist. Set in playwright.config.ts.
 const RUN = process.env.TEST_RUN ?? "00000000";
 /** Requests to services that have no made-up answer. Must stay empty. */

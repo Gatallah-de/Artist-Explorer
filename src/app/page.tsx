@@ -1,3 +1,5 @@
+// The home page: record of the day, search and the stripes of my albums.
+// Next.js shows it at /. The visible part is in HomeRecords.
 import HomeRecords from "@/components/HomeRecords";
 import Search from "@/components/Search";
 import { knownColours, tintOf } from "@/server/colours";

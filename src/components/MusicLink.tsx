@@ -1,8 +1,10 @@
 "use client";
+// A link to an album or artist. Loads the page in advance and lets its cover fly there.
+// Used wherever a record or artist is linked.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Kind } from "@/lib/ids";
-import { leave } from "@/lib/motion";
+import { leave } from "@/lib/motion/leave";
 import { useAhead } from "@/lib/ahead";
 
 export type Glimpse = { title: string; sub?: string | undefined; cover?: string | undefined };

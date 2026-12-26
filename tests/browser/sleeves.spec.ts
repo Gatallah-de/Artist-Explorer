@@ -1,3 +1,5 @@
+// Tests for the crate on Explore and the turning sleeve on About.
+// Run by npm test.
 import { expect, test } from "./fixtures";
 
 const turning = "[data-turn] .turning";

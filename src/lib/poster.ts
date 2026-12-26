@@ -1,3 +1,5 @@
+// Draws the favourites as a picture to download.
+// Used by the page Favourites.
 import { bandsOrder, DARK, DAY, NIGHT, visibleOn, type Palette, type Palettes } from "./colours";
 import type { Favorite } from "./favorites";
 

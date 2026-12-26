@@ -1,6 +1,8 @@
 "use client";
+// Search by colour: asks for the closest records and gives the page the chosen colour.
+// Used by the page Search by colour.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useKept } from "@/lib/motion";
+import { useKept } from "@/lib/motion/kept";
 import { roughly } from "@/lib/oklch";
 import ColourField from "./ColourField";
 import Paint from "./Paint";
@@ -12,7 +14,9 @@ const answers = new Map<string, Promise<Found>>();
 function look(colour: string) {
   let answer = answers.get(colour);
   if (!answer) {
-    answer = fetch(`/api/colour?c=${colour.slice(1)}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+    answer = fetch(`/api/colour?c=${colour.slice(1)}`).then((r) =>
+      r.ok ? r.json() : Promise.reject(new Error(String(r.status))),
+    );
     answer.catch(() => answers.delete(colour));
     answers.set(colour, answer);
   }
@@ -20,7 +24,15 @@ function look(colour: string) {
 }
 
 /** A colour, and the records whose covers have the most of it. `first` is what the page starts with. */
-export default function ColourSearch({ colour, first, children }: { colour: string | undefined; first: Found; children: ReactNode }) {
+export default function ColourSearch({
+  colour,
+  first,
+  children,
+}: {
+  colour: string | undefined;
+  first: Found;
+  children: ReactNode;
+}) {
   const [hex, setHex] = useKept("colour", colour);
   const [row, setRow] = useKept("row", { name: colour ? roughly(colour) : "", ...first });
   const [picked, setPicked] = useKept("open", "");
@@ -40,13 +52,18 @@ export default function ColourSearch({ colour, first, children }: { colour: stri
     setHex(now);
     const name = roughly(now);
     const n = ++asked.current.last;
-    look(name).then((found) => {
-      if (n < asked.current.shown) return; // a later one was faster
-      asked.current.shown = n;
-      setFailed(false);
-      setRow({ name, ...found });
-      setPicked("");
-    }, () => { if (n === asked.current.last) setFailed(true); });
+    look(name).then(
+      (found) => {
+        if (n < asked.current.shown) return; // a later one was faster
+        asked.current.shown = n;
+        setFailed(false);
+        setRow({ name, ...found });
+        setPicked("");
+      },
+      () => {
+        if (n === asked.current.last) setFailed(true);
+      },
+    );
   }
 
   useAddress(hex && `?c=${hex.slice(1)}`);
@@ -61,9 +78,23 @@ export default function ColourSearch({ colour, first, children }: { colour: stri
           {children}
           <p role="status">{failed && "That didn’t work. Please try again."}</p>
         </div>
-        <ColourField first={hex} onPick={(now) => { next.current = now; if (!timer.current) step(); }} />
+        <ColourField
+          first={hex}
+          onPick={(now) => {
+            next.current = now;
+            if (!timer.current) step();
+          }}
+        />
       </div>
-      <Shelf name={row.name} items={row.items} colours={row.colours} on={picked} onPick={setPicked} page={page} label={hex ? "Records in this colour" : "Records in all colours"} />
+      <Shelf
+        name={row.name}
+        items={row.items}
+        colours={row.colours}
+        on={picked}
+        onPick={setPicked}
+        page={page}
+        label={hex ? "Records in this colour" : "Records in all colours"}
+      />
     </>
   );
 }

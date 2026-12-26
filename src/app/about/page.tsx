@@ -1,3 +1,5 @@
+// The page About, drawn as the back of a sleeve.
+// Next.js shows it at /about.
 import type { Metadata } from "next";
 import Link from "next/link";
 import BackSleeve from "@/components/BackSleeve";

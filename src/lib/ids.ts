@@ -1,3 +1,6 @@
+// Recognises MusicBrainz IDs and makes names comparable.
+// Used all over the site.
+
 export type Kind = "artist" | "album";
 
 /** MusicBrainz IDs: artists for /artist, release groups for /album. */

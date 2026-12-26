@@ -1,4 +1,6 @@
 "use client";
+// What people see when a page breaks.
+// Next.js shows it instead of the page.
 import { useEffect } from "react";
 import Paint from "@/components/Paint";
 

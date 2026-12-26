@@ -1,3 +1,5 @@
+// Keeps answers of other services and makes sure nobody waits too long.
+// Used by every file here that asks another service.
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { after } from "next/server";

@@ -1,3 +1,5 @@
+// The record of the day and random records.
+// Used by the home page and the two addresses for other programs.
 import "server-only";
 import data from "@/data/days.json";
 import { berlinDate, recordOf, type DayRow, type Days } from "@/lib/days";

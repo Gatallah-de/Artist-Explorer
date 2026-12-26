@@ -1,4 +1,6 @@
 "use client";
+// My albums as a barcode in the colours of their covers.
+// Used by the page About.
 import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import MusicLink from "./MusicLink";
 

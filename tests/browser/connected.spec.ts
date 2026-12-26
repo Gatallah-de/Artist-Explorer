@@ -1,3 +1,5 @@
+// Tests for How are they connected.
+// Run by npm test.
 import { expect, test } from "./fixtures";
 
 const BOWIE = "5441c29d-3602-4898-b1a1-b77fa23b8e50";

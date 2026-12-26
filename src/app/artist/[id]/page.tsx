@@ -1,3 +1,5 @@
+// The page of an artist: all records as stripes, most played songs, a short text and similar artists.
+// Next.js shows it at /artist/<MusicBrainz ID>.
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";

@@ -1,3 +1,5 @@
+// Tests for Search by colour and Travel through the years.
+// Run by npm test.
 import famous from "../../src/data/famous.json" with { type: "json" };
 import { DAY } from "../../src/lib/colours";
 import { expect, test } from "./fixtures";

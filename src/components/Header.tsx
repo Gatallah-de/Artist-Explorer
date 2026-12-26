@@ -1,4 +1,6 @@
 "use client";
+// Name, menu and search at the top.
+// Used by the layout, so it is on every page.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Search from "./Search";

@@ -1,3 +1,5 @@
+// Finds the records closest to a colour.
+// Asked by ColourSearch.
 import { NextRequest, NextResponse } from "next/server";
 import { hexFrom } from "@/lib/oklch";
 import { closest } from "@/server/shelves";

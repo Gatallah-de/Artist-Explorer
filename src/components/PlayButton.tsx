@@ -1,4 +1,6 @@
 "use client";
+// The play button of a song, the line that shows how far it is, and the note about cookies.
+// Used by the pages of albums and artists.
 import Link from "next/link";
 import { Suspense, use, useEffect, useRef } from "react";
 import { followProgress, play, usePlayer } from "@/lib/player";
