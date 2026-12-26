@@ -7,6 +7,7 @@ import Paint from "@/components/Paint";
 import Share from "@/components/Share";
 import { themeOf } from "@/lib/colours";
 import { connectedHref } from "@/lib/connect";
+import { preview } from "@/lib/preview";
 import { knownColours } from "@/server/colours";
 import { connection, sideOf } from "@/server/connections";
 
@@ -25,13 +26,12 @@ async function read({ searchParams }: Props) {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const { asked, a, b, way } = await read(props);
-  if (!asked) return { title, description, alternates: { canonical: "/explore/connected" } };
-  if (!a || !b) return { title, description, alternates: { canonical: "/explore/connected" } };
+  if (!asked || !a || !b) return { title, description, alternates: { canonical: "/explore/connected" }, openGraph: preview({ title, description }) };
   const names = `${a.name} and ${b.name}`;
   const found = connection(a.id, b.id, way);
   const albums = found?.steps.filter((s) => s.kind === "album") ?? [];
   const text = albums.length ? `Connected through ${albums.map((s) => s.title).join(", ")}.` : description;
-  return { title: names, description: text, alternates: { canonical: "/explore/connected" }, openGraph: { title: `How are ${names} connected?`, description: text, ...(albums[0] ? { images: [`/cover/${albums[0].id}/640.webp`] } : {}) } };
+  return { title: names, description: text, alternates: { canonical: "/explore/connected" }, openGraph: preview({ title: `How are ${names} connected?`, description: text }, albums[0]?.id) };
 }
 
 /** The shortest way from one name to another over shared albums. */

@@ -11,6 +11,7 @@ import TryAgain from "@/components/TryAgain";
 import type { Palettes } from "@/lib/colours";
 import { isMbid } from "@/lib/ids";
 import { didText } from "@/lib/roles";
+import { preview } from "@/lib/preview";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours, tintOf } from "@/server/colours";
 import { getCreditsOf, getPerson, knownPerson, type Full, type Person } from "@/server/people";
@@ -23,7 +24,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   if (!isMbid(id)) return { title: "Nothing found" };
   const name = (knownPerson(id) ?? (await inTime(getCreditsOf(id)).catch(() => null)))?.name;
-  return name ? { title: name, description: `Albums with ${name} in the credits, and what they did on each.`, alternates: { canonical: `/person/${id}` } } : { title: "Musician" };
+  if (!name) return { title: "Musician" };
+  const description = `Albums with ${name} in the credits, and what they did on each.`;
+  return { title: name, description, alternates: { canonical: `/person/${id}` }, openGraph: preview({ title: name, description }, knownPerson(id)?.works[0]?.id) };
 }
 
 /** Someone from the credits: the other albums they are on, and what they did there. */

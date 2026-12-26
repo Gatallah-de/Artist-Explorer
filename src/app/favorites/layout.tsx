@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { preview } from "@/lib/preview";
 
-export const metadata: Metadata = { title: "Favourites", robots: { index: false } };
+const title = "Favourites";
+const description = "The records and artists you saved. They stay in your browser.";
+export const metadata: Metadata = { title, description, robots: { index: false }, openGraph: preview({ title: `${title} — Back Cover`, description }) };
 
 export default function FavoritesLayout({ children }: { children: React.ReactNode }) {
   return children;

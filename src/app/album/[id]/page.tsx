@@ -18,6 +18,7 @@ import { creditLines } from "@/lib/credits";
 import { joined } from "@/lib/roles";
 import { longDate } from "@/lib/format";
 import { isMbid } from "@/lib/ids";
+import { preview } from "@/lib/preview";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursOf, knownColours } from "@/server/colours";
 import { glimpseOf, knownAlbum } from "@/server/known";
@@ -40,7 +41,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/album/${id}` },
-    openGraph: { title, description, images: [`/cover/${id}/640.webp`] },
+    openGraph: preview({ title, description }, id),
   };
 }
 

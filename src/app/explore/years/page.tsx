@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Years from "@/components/Years";
+import { preview } from "@/lib/preview";
 import { tintOf } from "@/server/colours";
 import { recordsOf, YEARS } from "@/server/shelves";
 import "../pick.css";
@@ -17,8 +18,8 @@ const yearOf = async ({ searchParams }: Props) => {
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const year = await yearOf(props);
-  const cover = year && recordsOf(year).items[0]!.id;
-  return { title, description, alternates: { canonical: "/explore/years" }, openGraph: { title: year ? `The most played records of ${year}` : title, description, ...(cover ? { images: [`/cover/${cover}/640.webp`] } : {}) } };
+  const cover = year ? recordsOf(year).items[0]!.id : undefined;
+  return { title, description, alternates: { canonical: "/explore/years" }, openGraph: preview({ title: year ? `The most played records of ${year}` : title, description }, cover) };
 }
 
 export default async function YearsPage(props: Props) {

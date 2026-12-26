@@ -5,18 +5,17 @@ import Header from "@/components/Header";
 import Motion from "@/components/Motion";
 import Player, { SkipToPlayer } from "@/components/Player";
 import { themeCss } from "@/lib/colours";
+import { preview, SITE_TEXT } from "@/lib/preview";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const font = Rethink_Sans({ subsets: ["latin", "latin-ext"], display: "swap", variable: "--font" });
 
-const description = "See who played on an album, and where else you’ve heard them.";
-
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Back Cover", template: "%s — Back Cover" },
-  description,
-  openGraph: { title: "Back Cover", description, type: "website" },
+  description: SITE_TEXT,
+  openGraph: preview({ title: "Back Cover", description: SITE_TEXT }),
   twitter: { card: "summary_large_image" },
 };
 
