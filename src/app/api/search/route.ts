@@ -1,3 +1,5 @@
+// Searches artists and albums.
+// Asked by Search while someone types.
 import { NextRequest, NextResponse } from "next/server";
 import { answer } from "@/lib/find";
 import { inTime } from "@/server/cache";

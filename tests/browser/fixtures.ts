@@ -1,3 +1,5 @@
+// What every browser test starts with: no request leaves the computer, and Spotify is made up.
+// Used by all tests in this folder.
 import { test as base, expect } from "@playwright/test";
 
 /** What Spotify's script does, as far as the site uses it. `window.spotify` lets a test end the song. */

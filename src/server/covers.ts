@@ -1,3 +1,5 @@
+// Gets covers from the Cover Art Archive, makes them smaller and keeps them.
+// Used by /cover and the nightly job.
 import "server-only";
 import sharp from "sharp";
 import { USER_AGENT } from "@/lib/site";
@@ -14,7 +16,11 @@ class NoCover extends Error {}
 async function fromArchive(id: string, sizes: number[], ms: number): Promise<Buffer> {
   const signal = AbortSignal.timeout(ms);
   for (const size of sizes) {
-    const res = await fetch(`${COVERS}/release-group/${id}/front-${size}`, { headers: { "User-Agent": USER_AGENT }, cache: "no-store", signal });
+    const res = await fetch(`${COVERS}/release-group/${id}/front-${size}`, {
+      headers: { "User-Agent": USER_AGENT },
+      cache: "no-store",
+      signal,
+    });
     if (res.ok) return Buffer.from(await res.arrayBuffer());
     if (res.status !== 404) throw new Error(`Cover Art Archive: HTTP ${res.status}`);
   }
@@ -40,7 +46,9 @@ function original(id: string) {
 }
 
 // Throws if there is no cover, so that is never stored. The cache holds text, hence base64.
-const stored = cached("cover", YEAR, async (id: string, width: string) => (await shrink(await original(id), Number(width) as Width)).toString("base64"));
+const stored = cached("cover", YEAR, async (id: string, width: string) =>
+  (await shrink(await original(id), Number(width) as Width)).toString("base64"),
+);
 const allWidths = (id: string) => storedWidths(id).map((width) => stored(id, String(width)));
 
 /** After a cover had to be fetched: stores its other widths too, made from the same picture. */
@@ -58,7 +66,13 @@ export async function getCover(id: string, width: Width): Promise<Found | null> 
     ? stored(id, String(width)).then((text) => Buffer.from(text, "base64"))
     : fromArchive(id, sourcesFor(width), LONGEST).then((picture) => shrink(picture, width));
   let missing = false;
-  const image = await within(right.catch((e) => { missing = e instanceof NoCover; throw e; }), PATIENCE);
+  const image = await within(
+    right.catch((e) => {
+      missing = e instanceof NoCover;
+      throw e;
+    }),
+    PATIENCE,
+  );
   if (image) return { image, stopgap: false };
   if (missing) return null;
   const smaller = await fromArchive(id, width === 640 ? [500, 250] : [250], PATIENCE);

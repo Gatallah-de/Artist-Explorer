@@ -1,7 +1,8 @@
+// Tests that run in Safari's engine.
+// Run by npm test.
 import { ROWS } from "../world.mjs";
 import { expect, test } from "./fixtures";
 
-// Runs in Safari's engine, see playwright.config.ts
 test("the first tap opens a stripe, the second one its page", async ({ page }) => {
   // Older versions of Safari don't say with a click what it came from
   await page.addInitScript(() => Object.defineProperty(PointerEvent.prototype, "pointerType", {

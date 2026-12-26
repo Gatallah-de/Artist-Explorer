@@ -1,3 +1,5 @@
+// How two people or bands are connected, album by album.
+// Next.js shows it at /explore/connected.
 import type { Metadata } from "next";
 import Link from "next/link";
 import Chain from "@/components/Chain";

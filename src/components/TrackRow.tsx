@@ -1,3 +1,5 @@
+// One song in a list, with a line as long as the song.
+// Used by the pages of albums and artists.
 import type { CSSProperties, ReactNode } from "react";
 import { clock } from "@/lib/format";
 

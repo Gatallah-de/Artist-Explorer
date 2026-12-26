@@ -1,6 +1,8 @@
 "use client";
+// A grid of album covers with their titles.
+// Used by the pages of artists and people.
 import { useEffect, useRef } from "react";
-import { useKept } from "@/lib/motion";
+import { useKept } from "@/lib/motion/kept";
 import Cover from "./Cover";
 import MusicLink from "./MusicLink";
 

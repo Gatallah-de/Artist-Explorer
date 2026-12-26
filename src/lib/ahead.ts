@@ -1,4 +1,6 @@
 "use client";
+// Loads a page before someone opens it, but only if that costs no other service anything.
+// Used by the links, the search, Surprise and Motion.
 import { useRouter } from "next/navigation";
 import { useMemo, useRef } from "react";
 

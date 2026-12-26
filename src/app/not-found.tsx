@@ -1,3 +1,5 @@
+// What people see at an address that leads nowhere.
+// Next.js shows it when a page calls notFound().
 import type { Metadata } from "next";
 import Link from "next/link";
 import Paint from "@/components/Paint";

@@ -1,7 +1,8 @@
+// The made-up artists and albums of the tests.
+// Used by the tests and by fake-services.mjs.
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** The made-up artists and albums of the tests. */
 // The server keeps answers between runs, so every run gets its own IDs and artist. Set in playwright.config.ts.
 const RUN = process.env.TEST_RUN ?? "00000000";
 /** Requests to services that have no made-up answer. Must stay empty. */
@@ -11,7 +12,6 @@ const id = (n) => `${RUN}-0000-4000-8000-${String(n).padStart(12, "0")}`;
 export const ARTIST = { id: id(1), name: `The Paper Lanterns ${RUN}` };
 export const NEIGHBOUR = { id: id(2), name: "Salt Museum" };
 export const WIKIDATA = `Q${parseInt(RUN, 16)}000`;
-export const OLD_ARTIST = `PaperLanterns0${RUN}`; // a Spotify ID, as in links from before 2027
 
 export const IDA = id(12);
 export const PEOPLE = {

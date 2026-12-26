@@ -1,8 +1,11 @@
 "use client";
+// The records from a shared link, each with a button to keep it.
+// Used by the page of shared crates.
 import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { unpack } from "@/lib/crate";
-import { useKept, usePalettes } from "@/lib/motion";
+import { usePalettes } from "@/lib/cover-colours";
+import { useKept } from "@/lib/motion/kept";
 import Cover from "./Cover";
 import FavButton from "./FavButton";
 import Fitted from "./Fitted";

@@ -1,3 +1,5 @@
+// Keeps answers of other services and makes sure nobody waits too long.
+// Used by every file here that asks another service.
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { after } from "next/server";
@@ -59,18 +61,10 @@ export function cached<A extends string[], T>(name: string, seconds: number, loa
 }
 
 /** The longest anyone waits before seeing "Try again": 8 seconds, minus the way there and back. */
-export const PATIENCE = 7500;
+const PATIENCE = 7500;
 
-/**
- * When a page has to be finished. A page reached through an old link gets only the time the
- * lookup has left over: `by` is the end of that wait, passed on in the address.
- */
-export function deadline(by?: string | string[]): number {
-  const now = Date.now();
-  const end = Number(by);
-  // Much older means someone opened the address again later
-  return end > now - 5000 && end < now + PATIENCE ? end : now + PATIENCE;
-}
+/** When a page has to be finished. */
+export const deadline = () => Date.now() + PATIENCE;
 
 /**
  * Rejects once `until` has passed. The work itself goes on after the response,

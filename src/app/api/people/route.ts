@@ -1,3 +1,5 @@
+// Finds people and bands by name.
+// Asked by the two fields in Connect.
 import { NextRequest, NextResponse } from "next/server";
 import { findPeople } from "@/server/connections";
 

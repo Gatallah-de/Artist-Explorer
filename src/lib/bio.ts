@@ -1,3 +1,6 @@
+// Tidies up texts from Wikipedia and looks for years in them.
+// Used by the artist page.
+
 /**
  * Wikipedia cuts pronunciations and the like out of its short texts and can leave
  * "Thom Yorke ; brothers" or "( singer)" behind.

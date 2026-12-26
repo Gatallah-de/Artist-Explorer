@@ -1,10 +1,12 @@
+// Finds and ranks names. The server and the browser both use it, so they agree.
+// Used by Search, server/search.ts and server/connections.ts.
 import { plain, type Kind } from "./ids";
 
-/** Ranking for the search. The server and the browser both use it, so they agree. */
 export type Hit = { id: string; title: string; sub?: string; cover?: string };
 export type Candidate = Hit & { by?: string; variant?: boolean; people?: number };
 
-const VARIANT_WORDS = /\b(live|tribute|performs|performed|plays|covers|karaoke|instrumental|piano|lullaby|remaster(ed)?|deluxe|edition|anniversary|sessions|outtakes|demos|reimagined|revisited|journey|story)\b/;
+const VARIANT_WORDS =
+  /\b(live|tribute|performs|performed|plays|covers|karaoke|instrumental|piano|lullaby|remaster(ed)?|deluxe|edition|anniversary|sessions|outtakes|demos|reimagined|revisited|journey|story)\b/;
 
 // Albums people know by another name
 const NICKNAMES: Record<string, string> = { "055be730-dcad-31bf-b550-45ba9c202aa3": "white album" };
@@ -45,16 +47,27 @@ export function best(kind: Kind, q: string, list: Candidate[], people: (c: Candi
     .slice(0, 8);
   return {
     top: sorted[0]?.points ?? -9,
-    hits: sorted.map(({ c: { id, title, sub, cover } }) => ({ id, title, ...(sub ? { sub } : {}), ...(cover ? { cover } : {}) })),
+    hits: sorted.map(({ c: { id, title, sub, cover } }) => ({
+      id,
+      title,
+      ...(sub ? { sub } : {}),
+      ...(cover ? { cover } : {}),
+    })),
   };
 }
 
 export type Row = { c: Candidate; key: string };
-export const row = (c: Candidate): Row => ({ c, key: ` ${plain(c.title)} ${plain(c.by ?? "")} ${NICKNAMES[c.id] ?? ""}` });
+export const row = (c: Candidate): Row => ({
+  c,
+  key: ` ${plain(c.title)} ${plain(c.by ?? "")} ${NICKNAMES[c.id] ?? ""}`,
+});
 
 /** Rows in which every word of the query starts a word. */
 export function matches(rows: Row[], query: string): Candidate[] {
-  const words = plain(query).split(" ").filter(Boolean).map((w) => ` ${w}`);
+  const words = plain(query)
+    .split(" ")
+    .filter(Boolean)
+    .map((w) => ` ${w}`);
   return words.length ? rows.filter((r) => words.every((w) => r.key.includes(w))).map((r) => r.c) : [];
 }
 
@@ -70,9 +83,13 @@ export function answer(artists: Ranked, albums: Ranked): Result {
 export type Packed = {
   /** MusicBrainz IDs of all artists, then all albums, as 16 bytes each in base64 */
   ids: string;
-  artists: string[]; artistsHeard: number[];
+  artists: string[];
+  artistsHeard: number[];
   by: string[];
-  albums: string[]; albumsBy: number[]; albumsYear: number[]; albumsHeard: number[];
+  albums: string[];
+  albumsBy: number[];
+  albumsYear: number[];
+  albumsHeard: number[];
 };
 
 export function unpack(p: Packed): Record<Kind, Row[]> {
@@ -90,7 +107,14 @@ export function unpack(p: Packed): Record<Kind, Row[]> {
       const by = p.by[p.albumsBy[i]!]!;
       const album = id(p.artists.length + i);
       const year = p.albumsYear[i];
-      return row({ id: album, title, by, cover: album, people: people(p.albumsHeard[i]!), sub: year ? `${by}, ${year}` : by });
+      return row({
+        id: album,
+        title,
+        by,
+        cover: album,
+        people: people(p.albumsHeard[i]!),
+        sub: year ? `${by}, ${year}` : by,
+      });
     }),
   };
 }

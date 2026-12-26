@@ -1,4 +1,6 @@
 "use client";
+// The vinyl that looks out of a sleeve and turns while its song plays.
+// Used by the pages with a large cover and by Crate.
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlayer } from "@/lib/player";
 

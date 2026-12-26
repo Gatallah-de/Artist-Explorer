@@ -1,4 +1,6 @@
 "use client";
+// The card with Spotify's player at the edge of the screen.
+// Used by the layout, so the song goes on between pages.
 import { useEffect, useRef } from "react";
 import { close, play, usePlayer } from "@/lib/player";
 

@@ -1,7 +1,10 @@
-/** Finds the shortest chain of people and shared albums between two people or bands. */
+// Finds the shortest chain of people and shared albums between two people or bands. Knows only numbers, no names.
+// Used by server/connections.ts. The address of a result is also used by Connect and Examples.
 
-const LAST = /^(mastering|assistant mastering|lacquer cut|design.*|graphic design|art direction|artwork|illustration|photography|creative direction|liner notes|video.*|premiere|artists and repertoire|translator|compiler|misc|production coordinator|audio director|instrument technician)$/;
-const STUDIO = /^(composer|lyricist|writer|orchestrator|conductor|chorus master|editor|assistant editor|programming|assistant programming|audio|sound|mix-DJ|remixer|field recordist)$|produc|engineer|\bmix$|recording$|arranger$/;
+const LAST =
+  /^(mastering|assistant mastering|lacquer cut|design.*|graphic design|art direction|artwork|illustration|photography|creative direction|liner notes|video.*|premiere|artists and repertoire|translator|compiler|misc|production coordinator|audio director|instrument technician)$/;
+const STUDIO =
+  /^(composer|lyricist|writer|orchestrator|conductor|chorus master|editor|assistant editor|programming|assistant programming|audio|sound|mix-DJ|remixer|field recordist)$|produc|engineer|\bmix$|recording$|arranger$/;
 
 /** 1 plays or sings, 2 wrote, produced or recorded it, 3 mastering, design and the like */
 export type Level = 1 | 2 | 3;
@@ -12,12 +15,13 @@ export const mainRoles = (roles: string[]) => [...roles].sort((a, b) => levelOf(
 
 /** Albums come most listened first, so a low number is a well-known album. People and albums are numbers here. */
 export type Graph = { albumsOf: Map<number, Level>[]; peopleOn: Map<number, Level>[] };
-export type Chain = { people: number[]; albums: number[] };
+type Chain = { people: number[]; albums: number[] };
 export type Found = { level: Level; chains: Chain[] };
 
 const WAYS = 8; // more than that and nobody presses "Another way"
 const KEEP = 40; // chains to choose from, per person
 
+/** Tries with musicians only first, then with everyone from the studio, then with all others. */
 export function connect(graph: Graph, from: number[], to: number[]): Found | null {
   for (const level of [1, 2, 3] as const) {
     const chains = chainsAt(graph, from, to, level);
@@ -26,74 +30,117 @@ export function connect(graph: Graph, from: number[], to: number[]): Found | nul
   return null;
 }
 
-/** People this many albums away from the start, following only the credits that count. */
-function distances({ albumsOf, peopleOn }: Graph, start: number[], limit: (p: number) => number) {
-  const far = new Map(start.map((p) => [p, 0]));
-  const opened = new Set<number>();
-  for (let edge = start, n = 1; edge.length; n++) {
+/** The level up to which the credits of a person count. */
+type Limit = (person: number) => number;
+
+/** How many albums everyone is away from the start, following only the credits that count. */
+function distances({ albumsOf, peopleOn }: Graph, start: number[], limit: Limit) {
+  const distanceOf = new Map(start.map((person) => [person, 0]));
+  const opened = new Set<number>(); // albums we have looked at
+  // One round for each step away from the start
+  for (let edge = start, distance = 1; edge.length; distance++) {
     const next: number[] = [];
-    for (const p of edge) for (const [album, level] of albumsOf[p]!) {
-      if (level > limit(p) || opened.has(album)) continue;
-      opened.add(album);
-      for (const [q, theirs] of peopleOn[album]!) if (theirs <= limit(q) && !far.has(q)) {
-        far.set(q, n);
-        next.push(q);
+    for (const person of edge) {
+      for (const [album, level] of albumsOf[person]!) {
+        if (level > limit(person) || opened.has(album)) continue;
+        opened.add(album);
+        for (const [other, theirLevel] of peopleOn[album]!) {
+          if (theirLevel > limit(other) || distanceOf.has(other)) continue;
+          distanceOf.set(other, distance);
+          next.push(other);
+        }
       }
     }
     edge = next;
   }
-  return far;
+  return distanceOf;
 }
 
-function chainsAt(graph: Graph, from: number[], to: number[], level: Level): Chain[] {
-  const { albumsOf, peopleOn } = graph;
-  // Whoever was asked for counts as what they are, even if they only ever produced
-  const own = new Map([...from, ...to].map((p) => [p, Math.max(level, Math.min(...albumsOf[p]!.values()))]));
-  const limit = (p: number) => own.get(p) ?? level;
-  const left = distances(graph, to, limit);
-  const length = Math.min(...from.map((p) => left.get(p) ?? Infinity));
-  if (!Number.isFinite(length) || length < 1) return [];
+/** A chain while we look for the best ones. The lower the cost, the better known its albums. */
+type Way = Chain & { cost: number };
 
-  // The best chains from each person to the end, well-known albums first
-  type Way = { cost: number; people: number[]; albums: number[] };
-  const memo = new Map<number, Way[]>();
-  const ways = (p: number): Way[] => {
-    const there = memo.get(p);
-    if (there) return there;
-    const togo = left.get(p)!;
-    if (togo === 0) return [{ cost: 0, people: [p], albums: [] }];
-    const shared = new Map<number, number[]>(); // next person: the two best-known albums
-    for (const [album, mine] of albumsOf[p]!) {
-      if (mine > limit(p)) continue;
-      for (const [q, theirs] of peopleOn[album]!) {
-        if (theirs > limit(q) || left.get(q) !== togo - 1) continue;
-        const albums = shared.get(q) ?? [];
-        if (togo === 1 || albums.length < 2) shared.set(q, [...albums, album]);
+function chainsAt(graph: Graph, from: number[], to: number[], level: Level): Chain[] {
+  // Whoever was asked for counts as what they are, even if they only ever produced
+  const ownLimit = new Map(
+    [...from, ...to].map((person) => {
+      const best = Math.min(...graph.albumsOf[person]!.values());
+      return [person, Math.max(level, best)];
+    }),
+  );
+  const limit: Limit = (person) => ownLimit.get(person) ?? level;
+  const distanceToEnd = distances(graph, to, limit);
+  const shortest = Math.min(...from.map((person) => distanceToEnd.get(person) ?? Infinity));
+  if (!Number.isFinite(shortest) || shortest < 1) return [];
+
+  const waysFrom = wayFinder(graph, distanceToEnd, limit);
+  const starts = from.filter((person) => distanceToEnd.get(person) === shortest);
+  return chooseDifferent(starts.flatMap(waysFrom));
+}
+
+/** Finds the best chains from a person to the end, well-known albums first. */
+function wayFinder({ albumsOf, peopleOn }: Graph, distanceToEnd: Map<number, number>, limit: Limit) {
+  /** Everyone who is one step closer to the end, with the albums that lead there. */
+  const closerThan = (person: number, distance: number) => {
+    const closer = new Map<number, number[]>();
+    for (const [album, level] of albumsOf[person]!) {
+      if (level > limit(person)) continue;
+      for (const [next, theirLevel] of peopleOn[album]!) {
+        if (theirLevel > limit(next) || distanceToEnd.get(next) !== distance - 1) continue;
+        // The two best-known albums are enough, except on the last step
+        const shared = closer.get(next) ?? [];
+        if (distance === 1 || shared.length < 2) closer.set(next, [...shared, album]);
       }
     }
-    const all = [...shared].flatMap(([q, albums]) => ways(q).flatMap((way) => albums.map((album) => (
-      { cost: way.cost + Math.log2(20 + album), people: [p, ...way.people], albums: [album, ...way.albums] }))));
+    return closer;
+  };
+
+  const done = new Map<number, Way[]>(); // many chains pass the same people, so each is worked out once
+  return function waysFrom(person: number): Way[] {
+    const known = done.get(person);
+    if (known) return known;
+    const distance = distanceToEnd.get(person)!;
+    if (distance === 0) return [{ cost: 0, people: [person], albums: [] }];
+    const all: Way[] = [];
+    for (const [next, shared] of closerThan(person, distance)) {
+      for (const rest of waysFrom(next)) {
+        for (const album of shared) {
+          all.push({
+            cost: rest.cost + Math.log2(20 + album),
+            people: [person, ...rest.people],
+            albums: [album, ...rest.albums],
+          });
+        }
+      }
+    }
     const best = all.sort((a, b) => a.cost - b.cost).slice(0, KEEP);
-    memo.set(p, best);
+    done.set(person, best);
     return best;
   };
-  const open = from.filter((p) => left.get(p) === length).flatMap(ways);
+}
 
-  // The next way should lead over other people and albums, not just swap one of them
-  const used = new Map<string, number>();
+/** Everyone between the two ends. */
+const between = ({ people }: Chain) => people.slice(1, -1);
+
+/** The next way should lead over other people and albums, not just swap one of them. */
+function chooseDifferent(ways: Way[]): Chain[] {
+  let open = ways;
+  const timesUsed = new Map<string, number>();
+  const partsOf = (way: Way) => [...between(way).map((person) => `p${person}`), ...way.albums.map((album) => `a${album}`)];
+  const costNow = (way: Way) => partsOf(way).reduce((sum, part) => sum + 4 * (timesUsed.get(part) ?? 0), 0) + way.cost;
+
   const chosen: Chain[] = [];
   while (chosen.length < WAYS && open.length) {
-    const marks = (w: Way) => [...w.people.slice(1, -1).map((p) => `p${p}`), ...w.albums.map((a) => `a${a}`)];
-    const cost = (w: Way) => w.cost + marks(w).reduce((sum, m) => sum + 4 * (used.get(m) ?? 0), 0);
-    const best = open.reduce((a, b) => (cost(b) < cost(a) ? b : a));
+    const best = open.reduce((a, b) => (costNow(b) < costNow(a) ? b : a));
     chosen.push({ people: best.people, albums: best.albums });
-    for (const m of marks(best)) used.set(m, (used.get(m) ?? 0) + 1);
+    for (const part of partsOf(best)) timesUsed.set(part, (timesUsed.get(part) ?? 0) + 1);
     // Two members of a band on the same album are the same way
-    const same = (w: Way) => w.people.slice(1, -1).join() === best.people.slice(1, -1).join() && w.albums.join() === best.albums.join();
-    for (let i = open.length - 1; i >= 0; i--) if (same(open[i]!)) open.splice(i, 1);
+    const isSame = (way: Way) =>
+      between(way).join() === between(best).join() && way.albums.join() === best.albums.join();
+    open = open.filter((way) => !isSame(way));
   }
   return chosen;
 }
 
 /** Address of a result. */
-export const connectedHref = (from: string, to: string, way = 1) => `/explore/connected?from=${from}&to=${to}${way > 1 ? `&way=${way}` : ""}`;
+export const connectedHref = (from: string, to: string, way = 1) =>
+  `/explore/connected?from=${from}&to=${to}${way > 1 ? `&way=${way}` : ""}`;

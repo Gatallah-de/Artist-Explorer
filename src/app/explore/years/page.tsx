@@ -1,3 +1,5 @@
+// Travel through the years. Finds the first year on the server, the rest happens in Years.
+// Next.js shows it at /explore/years.
 import type { Metadata } from "next";
 import Years from "@/components/Years";
 import { preview } from "@/lib/preview";

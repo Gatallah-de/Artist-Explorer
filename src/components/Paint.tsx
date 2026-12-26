@@ -1,7 +1,10 @@
 "use client";
+// Gives the whole page the colours of a cover.
+// Used by every page.
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
 import { DARK, DAY, NIGHT, themeCss, themeOf, type Palette, type Palettes } from "@/lib/colours";
-import { keepPalettes, recolour, usePalettes } from "@/lib/motion";
+import { keepPalettes, usePalettes } from "@/lib/cover-colours";
+import { recolour } from "@/lib/motion/wash";
 
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 

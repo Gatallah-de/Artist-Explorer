@@ -1,3 +1,5 @@
+// Asks ListenBrainz for names, songs and how often something is played.
+// Used by music.ts, people.ts and search.ts.
 import "server-only";
 import { USER_AGENT } from "@/lib/site";
 

@@ -1,3 +1,6 @@
+// Lengths and dates as people write them.
+// Used by the album page and TrackRow.
+
 /** 143000 becomes "2:23". Empty if the length is unknown. */
 export function clock(ms?: number) {
   if (!ms) return "";

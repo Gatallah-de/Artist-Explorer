@@ -1,4 +1,6 @@
 "use client";
+// A message with a button that loads the page again.
+// Used by the pages of albums, artists and people.
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 

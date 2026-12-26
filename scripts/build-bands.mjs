@@ -36,7 +36,7 @@ const famous = read("src/data/famous.json");
 const known = read("src/data/known.json");
 
 // 1. Who is a person, and who is a band, a choir or an orchestra
-const artists = new Map([...famous.artists.map(([id, name]) => [id, name]), ...Object.entries(known.artists).map(([id, [name]]) => [id, name])]);
+const artists = new Map([...famous.artists.map(([id, name]) => [id, name]), ...Object.entries(known.artists)]);
 const type = new Map();
 for (const [i, ids] of chunks([...new Set([...artists.keys(), ...Object.keys(people)])], 50).entries())
   for (const [id, t] of await lb(`types-${i}`, ids, "artist", (rows) => rows.map((a) => [a.artist_mbid, a.type ?? ""]))) type.set(id, t);

@@ -1,22 +1,23 @@
+// The page of an artist: all records as stripes, most played songs, a short text and similar artists.
+// Next.js shows it at /artist/<MusicBrainz ID>.
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import AlbumGrid from "@/components/AlbumGrid";
 import ArtistRecords from "@/components/ArtistRecords";
 import Bio from "@/components/Bio";
-import CleanAddress from "@/components/CleanAddress";
 import Cover from "@/components/Cover";
 import FavButton from "@/components/FavButton";
 import Fitted from "@/components/Fitted";
 import Loading, { Lines } from "@/components/Loading";
 import MusicLink from "@/components/MusicLink";
-import OldLink from "@/components/OldLink";
 import { LatePaint } from "@/components/Paint";
 import PlayButton, { PlayNote } from "@/components/PlayButton";
 import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
 import { cleanText, saysYears } from "@/lib/bio";
-import { isMbid, isSpotifyId, plain } from "@/lib/ids";
+import { isMbid, plain } from "@/lib/ids";
 import { preview } from "@/lib/preview";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursEach, coloursOf, knownColours, tintOf } from "@/server/colours";
@@ -26,7 +27,7 @@ import { getArtist, getBio, getSimilar, getTopTracks, type Artist, type Bio as T
 
 export const maxDuration = 60;
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ t?: string | string[]; by?: string | string[] }> };
+type Props = { params: Promise<{ id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -43,11 +44,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ArtistPage({ params, searchParams }: Props) {
+export default async function ArtistPage({ params }: Props) {
+  await connection(); // for every visit, never a page kept from the build or from someone else
   const { id } = await params;
-  if (isSpotifyId(id)) return <OldLink kind="artist" id={id} title={String((await searchParams).t ?? "").slice(0, 200)} />;
   if (!isMbid(id)) notFound();
-  const until = deadline((await searchParams).by);
+  const until = deadline();
   // These don’t need the artist data, so they start right away
   getTopTracks(id).catch(() => undefined);
   getSimilar(id).catch(() => undefined);
@@ -57,7 +58,6 @@ export default async function ArtistPage({ params, searchParams }: Props) {
   const known = glimpseOf("artist", id);
   return (
     <>
-      <CleanAddress />
       <Suspense fallback={<Loading id={id} page="artist" known={known} colours={knownColours([known?.cover])} later={coloursOf([known?.cover], until)} what="albums and songs" />}>
         <ArtistView id={id} until={until} waited={!quick} />
       </Suspense>

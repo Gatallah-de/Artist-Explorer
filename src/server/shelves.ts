@@ -1,3 +1,5 @@
+// Rows of records from our list: by colour and by year.
+// Used by Search by colour and Travel through the years.
 import "server-only";
 import famous from "@/data/famous.json";
 import type { Palettes } from "@/lib/colours";
@@ -34,7 +36,8 @@ const NEAR = 0.09; // at this distance a colour counts about a third
 const STEP = 5; // percent of the cover. Within one step two covers fit equally well
 
 /** How much of the cover has this colour, in percent. Colours close to it count in part. */
-const shareOf = (wanted: Oklch, { colours }: Album) => colours.reduce((sum, { colour, share }) => sum + share * Math.exp(-((distance(colour, wanted) / NEAR) ** 2)), 0);
+const shareOf = (wanted: Oklch, { colours }: Album) =>
+  colours.reduce((sum, { colour, share }) => sum + share * Math.exp(-((distance(colour, wanted) / NEAR) ** 2)), 0);
 
 function rank(wanted: Oklch) {
   const all = albums.map((album, i) => {
@@ -53,7 +56,8 @@ let rainbow: Shelf | undefined;
 export function spectrum() {
   if (rainbow) return rainbow;
   const list: Album[] = [];
-  for (let i = 0; i < MOST; i++) list.push(rank({ l: 0.62, c: 0.15, h: 20 + (i * 360) / MOST }).find((a) => !list.includes(a))!);
+  for (let i = 0; i < MOST; i++)
+    list.push(rank({ l: 0.62, c: 0.15, h: 20 + (i * 360) / MOST }).find((a) => !list.includes(a))!);
   return (rainbow = shelf(list));
 }
 

@@ -1,10 +1,12 @@
 "use client";
+// The search field with suggestions, for mouse and keyboard.
+// Used by the header and the home page.
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { ahead } from "@/lib/ahead";
 import { answer, best, matches, unpack, type Hit, type Result, type Row as Known } from "@/lib/find";
 import { plain, type Kind } from "@/lib/ids";
-import { leave } from "@/lib/motion";
+import { leave } from "@/lib/motion/leave";
 import Cover from "./Cover";
 import MusicLink, { remember } from "./MusicLink";
 
@@ -16,7 +18,15 @@ const EMPTY: Result = { artists: [], albums: [], first: "artist" };
 // The best-known names, about 165 KB. Loaded when someone first clicks into the search.
 let names: Promise<void> | undefined;
 let index: Record<Kind, Known[]> | undefined;
-const loadNames = () => (names ??= fetch("/find.json").then((r) => r.json()).then((p) => { index = unpack(p); }).catch(() => { names = undefined; }));
+const loadNames = () =>
+  (names ??= fetch("/find.json")
+    .then((r) => r.json())
+    .then((p) => {
+      index = unpack(p);
+    })
+    .catch(() => {
+      names = undefined;
+    }));
 
 function lookUp(term: string): Result {
   if (!index || term.length < 2) return EMPTY;
@@ -59,7 +69,10 @@ export default function Search({ large = false }: { large?: boolean }) {
     const control = new AbortController();
     let answered = false;
     // Typed before the names were there. Too late if there are already results on the screen.
-    if (!index) void loadNames().then(() => { if (!answered && !control.signal.aborted) setKnown(lookUp(term)); });
+    if (!index)
+      void loadNames().then(() => {
+        if (!answered && !control.signal.aborted) setKnown(lookUp(term));
+      });
     const timer = setTimeout(async () => {
       try {
         const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: control.signal });
@@ -81,7 +94,8 @@ export default function Search({ large = false }: { large?: boolean }) {
   const groups = toRows(size(known) ? known : found);
   if (size(known)) {
     const there = new Set(groups.flatMap(([, rows]) => rows.map((r) => r.id)));
-    groups.push(["More", toRows(found).flatMap(([, rows]) => rows).filter((r) => !there.has(r.id))]);
+    const fromServer = toRows(found).flatMap(([, rows]) => rows);
+    groups.push(["More", fromServer.filter((r) => !there.has(r.id))]);
   }
   const rows = groups.flatMap(([, list]) => list);
 
@@ -110,18 +124,29 @@ export default function Search({ large = false }: { large?: boolean }) {
     void ahead(router, `/${rows[next]!.kind}/${rows[next]!.id}`);
   };
 
-  const message =
-    state === "loading" ? (rows.length ? "Looking for more" : "Searching")
-    : state === "busy" ? "The search is busy right now."
-    : state === "done" && !rows.length ? `Nothing found for “${term}”. Check the spelling, or try only the artist.` : "";
+  let message = "";
+  if (state === "loading") message = rows.length ? "Looking for more" : "Searching";
+  if (state === "busy") message = "The search is busy right now.";
+  if (state === "done" && !rows.length) {
+    message = `Nothing found for “${term}”. Check the spelling, or try only the artist.`;
+  }
 
   return (
-    <div className={`search ${large ? "large" : ""}`} role="search" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+    <div
+      className={`search ${large ? "large" : ""}`}
+      role="search"
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <input
         type="search"
         value={q}
         onChange={(e) => type(e.target.value)}
-        onFocus={() => { setOpen(true); void loadNames(); }}
+        onFocus={() => {
+          setOpen(true);
+          void loadNames();
+        }}
         onKeyDown={onKeyDown}
         placeholder="Artist or album"
         aria-label="Artist or album"
@@ -133,26 +158,45 @@ export default function Search({ large = false }: { large?: boolean }) {
       />
       <div className="hits" hidden={!open || term.length < 2}>
         <div ref={list} id={`${uid}-list`} role="listbox" aria-label="Results">
-          {groups.map(([name, list]) => list.length > 0 && (
-            <div key={name} role="group" aria-label={name}>
-              <p className="kind" aria-hidden>{name}</p>
-              {list.map((h) => {
-                const i = rows.indexOf(h);
-                return (
-                  <div key={h.id} id={`${uid}-${i}`} role="option" aria-selected={i === active}>
-                    <MusicLink kind={h.kind} id={h.id} title={h.title} sub={h.sub} cover={h.cover}>
-                      {h.kind === "album" && <Cover id={h.cover} title="" sizes="44px" decorative />}
-                      <span><b>{h.title}</b>{h.sub && <small>{h.sub}</small>}</span>
-                    </MusicLink>
-                  </div>
-                );
-              })}
-            </div>
-          ))}
+          {groups.map(
+            ([name, list]) =>
+              list.length > 0 && (
+                <div key={name} role="group" aria-label={name}>
+                  <p className="kind" aria-hidden>
+                    {name}
+                  </p>
+                  {list.map((h) => {
+                    const i = rows.indexOf(h);
+                    return (
+                      <div key={h.id} id={`${uid}-${i}`} role="option" aria-selected={i === active}>
+                        <MusicLink kind={h.kind} id={h.id} title={h.title} sub={h.sub} cover={h.cover}>
+                          {h.kind === "album" && <Cover id={h.cover} title="" sizes="44px" decorative />}
+                          <span>
+                            <b>{h.title}</b>
+                            {h.sub && <small>{h.sub}</small>}
+                          </span>
+                        </MusicLink>
+                      </div>
+                    );
+                  })}
+                </div>
+              ),
+          )}
         </div>
         <div role="status" className={message ? "message" : ""}>
           {message}
-          {state === "busy" && <button type="button" className="button" onClick={() => { setState("loading"); setAttempt((n) => n + 1); }}>Try again</button>}
+          {state === "busy" && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                setState("loading");
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Try again
+            </button>
+          )}
         </div>
       </div>
     </div>

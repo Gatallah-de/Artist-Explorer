@@ -1,3 +1,5 @@
+// Settings for the tests: which browsers, and a server with made-up services.
+// Read by Playwright.
 import { randomBytes } from "node:crypto";
 import { defineConfig, devices } from "@playwright/test";
 

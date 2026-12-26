@@ -1,3 +1,5 @@
+// The best-known artists and albums, packed into one file.
+// Loaded by Search when someone clicks into it.
 import famous from "@/data/famous.json";
 import type { Packed } from "@/lib/find";
 

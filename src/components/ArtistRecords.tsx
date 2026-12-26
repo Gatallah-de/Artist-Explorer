@@ -1,7 +1,9 @@
 "use client";
+// The top of an artist page: the open record and all records as stripes.
+// Used by the artist page.
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Palettes } from "@/lib/colours";
-import { useKept } from "@/lib/motion";
+import { useKept } from "@/lib/motion/kept";
 import { usePlayer } from "@/lib/player";
 import Cover from "./Cover";
 import MusicLink from "./MusicLink";

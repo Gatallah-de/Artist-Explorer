@@ -1,3 +1,5 @@
+// The page of someone from the credits: the other albums they are on, and what they did there.
+// Next.js shows it at /person/<MusicBrainz ID>. Linked from the credits.
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";

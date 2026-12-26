@@ -1,3 +1,5 @@
+// Checks at the end that the tests asked no real service.
+// Called by Playwright, see playwright.config.ts.
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { UNEXPECTED } from "./world.mjs";
 

@@ -1,3 +1,5 @@
+// Search by colour. Finds the first records on the server, the rest happens in ColourSearch.
+// Next.js shows it at /explore/colour.
 import type { Metadata } from "next";
 import ColourSearch from "@/components/ColourSearch";
 import { hexFrom } from "@/lib/oklch";

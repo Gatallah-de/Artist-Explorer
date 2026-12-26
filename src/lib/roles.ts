@@ -1,3 +1,6 @@
+// Turns what MusicBrainz says about a role into words people use.
+// Used by the pages of albums and people, and by the server files about credits.
+
 const PLAIN_ROLE: Record<string, string> = {
   membranophone: "drums", "drums (drum set)": "drums", "bass guitar": "bass", "electric bass guitar": "bass",
   "treble recorder / alto recorder": "alto recorder", "lead vocals": "vocals", "other vocals": "vocals", vocal: "vocals",
@@ -11,7 +14,7 @@ const NOT_A_CREDIT = new Set([
 ]);
 const QUALIFIERS = new Set(["guest", "additional", "solo", "minor", "co", "executive", "associate", "assistant"]);
 
-export const plainRole = (role: string) => PLAIN_ROLE[role] ?? role;
+const plainRole = (role: string) => PLAIN_ROLE[role] ?? role;
 
 /** What a MusicBrainz relationship says someone did. Empty if it isn't a credit. */
 export function roleNames(rel: any): string[] {

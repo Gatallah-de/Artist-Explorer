@@ -1,3 +1,5 @@
+// The frame around every page: header, footer, player and font.
+// Next.js puts every page into it.
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Rethink_Sans } from "next/font/google";
@@ -5,7 +7,6 @@ import Header from "@/components/Header";
 import Motion from "@/components/Motion";
 import Player, { SkipToPlayer } from "@/components/Player";
 import { themeCss } from "@/lib/colours";
-import { ConvertFavorites } from "@/lib/favorites";
 import { preview, SITE_TEXT } from "@/lib/preview";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -30,7 +31,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <style>{themeCss()}</style>
         <a href="#main" className="skip">Skip to content</a>
         <SkipToPlayer />
-        <ConvertFavorites />
         <Header />
         <main id="main" tabIndex={-1}>{children}</main>
         <footer className="wrap">

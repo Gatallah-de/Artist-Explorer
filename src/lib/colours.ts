@@ -1,3 +1,6 @@
+// Turns the colours of a cover into the colours of a page, with text that can be read on them.
+// Used by nearly everything that draws, on the server and in the browser.
+
 /** Colours of a cover: [hex, share of the picture in percent], most common first. */
 export type Palette = [hex: string, share: number][];
 export type Palettes = Record<string, Palette | null>;
@@ -5,7 +8,7 @@ export type Theme = { bg: string; ink: string; hi: string; two: string };
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
-export function luminance(hex: string) {
+function luminance(hex: string) {
   const [r, g, b] = rgb(hex).map((v) => {
     const c = v / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
@@ -22,8 +25,12 @@ export function contrast(a: string, b: string) {
 export const inkOn = (bg: string) => (contrast(bg, "#ffffff") >= 4.5 ? "#ffffff" : "#000000");
 
 const vivid = (hex: string) => Math.max(...rgb(hex)) - Math.min(...rgb(hex));
-const mix = (a: string, b: string, t: number) =>
-  "#" + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i]! - v) * t).toString(16).padStart(2, "0")).join("");
+/** From colour a (t = 0) to colour b (t = 1). */
+function mix(a: string, b: string, t: number) {
+  const end = rgb(b);
+  const mixed = rgb(a).map((v, i) => Math.round(v + (end[i]! - v) * t));
+  return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
 
 /** CIELAB: here, the distance between two colours is about how different they look. */
 function lab(hex: string) {
@@ -32,7 +39,11 @@ function lab(hex: string) {
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   }) as [number, number, number];
   const f = (v: number) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
-  const [x, y, z] = [f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505), f(0.2126 * r + 0.7152 * g + 0.0722 * b), f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089)];
+  const [x, y, z] = [
+    f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.9505),
+    f(0.2126 * r + 0.7152 * g + 0.0722 * b),
+    f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.089),
+  ];
   return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
 }
 export function difference(a: string, b: string) {
@@ -63,7 +74,10 @@ export function linesOf(palette: Palette, bg: string): [hex: string, width: numb
   const [first, ...rest] = [...palette].sort((a, b) => weight(b) - weight(a));
   const standsOut = ([hex]: Palette[number]) => vivid(hex) + difference(hex, first![0]);
   const second = rest.sort((a, b) => standsOut(b) - standsOut(a))[0];
-  return [first!, ...(second ? [second] : [])].map(([hex, share]) => [visibleOn(bg, hex), Math.min(4, Math.max(1, Math.round(share / 9)))]);
+  return [first!, ...(second ? [second] : [])].map(([hex, share]) => [
+    visibleOn(bg, hex),
+    Math.min(4, Math.max(1, Math.round(share / 9))),
+  ]);
 }
 
 /** From dark to light, the way every stripe is drawn */
@@ -95,7 +109,8 @@ export function themeOf(palette?: Palette | null): Theme {
 }
 
 export function themeCss(palette?: Palette | null) {
-  if (!palette?.length) return `${rootCss(DAY, DAY.ink, DAY.two)}@media ${DARK}{${rootCss(NIGHT, NIGHT.ink, NIGHT.two)}}`;
+  if (!palette?.length)
+    return `${rootCss(DAY, DAY.ink, DAY.two)}@media ${DARK}{${rootCss(NIGHT, NIGHT.ink, NIGHT.two)}}`;
   const t = themeOf(palette);
   return rootCss(t, inkOn(t.two), bandsOf(palette)!);
 }

@@ -1,3 +1,5 @@
+// Asks MusicBrainz, one request per second as they want it.
+// Used by music.ts, people.ts, search.ts and the nightly job.
 import "server-only";
 import { USER_AGENT } from "@/lib/site";
 

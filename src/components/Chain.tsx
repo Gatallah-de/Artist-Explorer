@@ -1,3 +1,5 @@
+// The way between two names, step by step.
+// Used by the page How are they connected.
 import Link from "next/link";
 import { contrast, inkOn, themeOf, type Palettes } from "@/lib/colours";
 import type { Step } from "@/server/connections";

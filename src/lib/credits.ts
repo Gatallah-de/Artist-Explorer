@@ -1,3 +1,5 @@
+// Sorts the credits of an album and matches their track numbers with the list on the page.
+// Used by the album page and server/people.ts.
 import type { Credits } from "@/server/music";
 import { plain } from "./ids";
 
@@ -22,7 +24,8 @@ const VOICE = /\bvocals?$/;
 const BACKING = /^(background|choir|spoken|backing) vocals$/;
 const WRITING = /^(composer|lyricist|librettist|writer|translator)$/;
 const STUDIO = /produc|engineer|mix|master|recording|editor|\baudio\b|sound$|balance|programming assistant|transfer/;
-const DESIGN = /design|photograph|illustration|art direction|artwork|graphic|booklet|liner notes|creative direction|layout/;
+const DESIGN =
+  /design|photograph|illustration|art direction|artwork|graphic|booklet|liner notes|creative direction|layout/;
 const OTHER = /^(misc|miscellaneous support|artists and repertoire|compiler|management)$/;
 
 /** 0 lead vocals, 1 plays or sings, 2 wrote it, 3 studio, 4 design, 5 the rest */
@@ -46,7 +49,13 @@ export function creditLines(credits: Credits, shown: string[], band: Set<string>
       const all = [...new Set(p.roles.flatMap((r) => r.tracks))].map(number);
       // An incomplete list would be wrong too, so it's all numbers or none
       const tracks = all.includes(null) ? [] : (all as number[]).sort((a, b) => a - b);
-      return { id: p.id, name: p.name, roles: roles.map((r) => r.role), tracks, order: band.has(p.id) ? -1 : rank(roles[0]?.role ?? "") };
+      return {
+        id: p.id,
+        name: p.name,
+        roles: roles.map((r) => r.role),
+        tracks,
+        order: band.has(p.id) ? -1 : rank(roles[0]?.role ?? ""),
+      };
     })
     .sort((a, b) => a.order - b.order)
     .map(({ id, name, roles, tracks }) => ({ id, name, roles, tracks }));

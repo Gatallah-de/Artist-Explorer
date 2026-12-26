@@ -1,3 +1,5 @@
+// Finds out which songs Spotify can play.
+// Used by the pages of albums and artists for their play buttons.
 import "server-only";
 import { plain } from "@/lib/ids";
 import { USER_AGENT } from "@/lib/site";
@@ -7,7 +9,7 @@ const LABS = process.env.LABS_URL ?? "https://labs.api.listenbrainz.org";
 const OEMBED = process.env.OEMBED_URL ?? "https://open.spotify.com/oembed";
 
 /** Same song? Spotify often adds "Remastered 2011" or "feat. …", so most of the shorter title has to match. */
-export function sameTitle(a: string, b: string): boolean {
+function sameTitle(a: string, b: string): boolean {
   const [x, y] = [plain(a), plain(b)].map((t) => new Set(t.split(" ").filter(Boolean))) as [Set<string>, Set<string>];
   if (!x.size || !y.size) return a.trim() === b.trim();
   const shared = [...x].filter((w) => y.has(w)).length;

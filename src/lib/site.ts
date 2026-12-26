@@ -1,3 +1,6 @@
+// The address of the site, and how it introduces itself to other services.
+// Used by the server files that ask other services, and for links to the site.
+
 /** The main address. Change it here (and in the README). */
 const LIVE = "https://back-cover.vercel.app";
 

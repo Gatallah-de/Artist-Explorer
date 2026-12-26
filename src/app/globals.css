@@ -117,7 +117,7 @@ h2 { font-size: 28px; font-weight: 800; line-height: 1.15; letter-spacing: -.02e
 .record[data-out] .vinyl { transform: translateX(48.4%); }
 .record[data-turning] .vinyl svg { animation-play-state: running; }
 
-/* Between two pages: see lib/motion.ts */
+/* Between two pages: see lib/motion/ */
 .fly { position: absolute; z-index: 45; margin: 0; transform-origin: 0 0; pointer-events: none; will-change: transform; }
 .wash { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; will-change: opacity; }
 .wash i { position: absolute; border-radius: 50%; will-change: transform; }

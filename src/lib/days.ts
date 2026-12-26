@@ -1,3 +1,6 @@
+// Which record belongs to which day, by Berlin time.
+// Used by server/days.ts, HomeRecords and the address for other programs.
+
 /** A record and, if there is something to tell, a line about someone who plays or sings on it. The name stands in [ ]. */
 export type DayRow = [id: string, title: string, artist: string, year: number, line?: string, person?: string];
 export type Days = { start: string; albums: DayRow[]; christmas: DayRow[] };

@@ -1,3 +1,5 @@
+// A random album for "Surprise me".
+// Asked by the component Surprise.
 import { NextRequest, NextResponse } from "next/server";
 import { knownAlbum, surprises } from "@/server/known";
 

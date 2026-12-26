@@ -1,3 +1,5 @@
+// Limits how often someone may ask.
+// Used by the two addresses for other programs.
 import "server-only";
 import { NextRequest, NextResponse } from "next/server";
 

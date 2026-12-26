@@ -1,3 +1,5 @@
+// The main colours of covers: from our list, or read from the cover.
+// Used by most pages and /api/colours.
 import "server-only";
 import stored from "@/data/colours.json";
 import { themeOf, type Palette, type Palettes } from "@/lib/colours";
@@ -9,7 +11,9 @@ const builtIn = stored as unknown as Record<string, Palette>;
 
 const fromCover = cached("colours", MONTH, async (id: string): Promise<Palette | null> => {
   const res = await fetch(`${process.env.COVERS_URL ?? "https://coverartarchive.org"}/release-group/${id}/front-250`, {
-    headers: { "User-Agent": USER_AGENT }, cache: "no-store", signal: AbortSignal.timeout(9000),
+    headers: { "User-Agent": USER_AGENT },
+    cache: "no-store",
+    signal: AbortSignal.timeout(9000),
   });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Cover Art Archive: HTTP ${res.status}`);
@@ -40,7 +44,9 @@ export function coloursEach(ids: (string | undefined)[], until?: number): Promis
       done.get(id)!(colours === undefined ? {} : { [id]: colours });
     }
   };
-  void inTime(Promise.all(Array.from({ length: AT_ONCE }, worker)), until).catch(() => undefined).finally(() => done.forEach((end) => end({})));
+  void inTime(Promise.all(Array.from({ length: AT_ONCE }, worker)), until)
+    .catch(() => undefined)
+    .finally(() => done.forEach((end) => end({})));
   return each;
 }
 

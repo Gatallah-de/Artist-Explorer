@@ -1,4 +1,6 @@
 "use client";
+// A long text that opens with a button.
+// Used by the artist page.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** A text in a place of fixed size. If it's longer, a button shows the rest. */

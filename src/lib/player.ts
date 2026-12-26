@@ -1,11 +1,20 @@
 "use client";
+// Plays songs with Spotify's player: loading, playing, pausing, and trying other versions of a song.
+// Used by PlayButton, Player, Record and ArtistRecords.
 import { useSyncExternalStore } from "react";
 
 /** `versions` are Spotify IDs, best first; `id` is the first of them. */
-export type Song = { id: string; title: string; versions: string[]; /** Album it is on, if we know it */ album?: string | undefined };
+export type Song = {
+  id: string;
+  title: string;
+  versions: string[];
+  /** Album it is on, if we know it */ album?: string | undefined;
+};
 /** failed: Spotify didn't load. silent: it did, but can't play this song. `silent` songs lose their button. */
 type State = {
-  song: Song | null; status: "loading" | "ready" | "failed" | "silent"; paused: boolean;
+  song: Song | null;
+  status: "loading" | "ready" | "failed" | "silent";
+  paused: boolean;
   /** The song has played to its end */ ended: boolean;
   /** The card is on its way out */ leaving: boolean;
   silent: Set<string>;
@@ -19,18 +28,21 @@ type Controller = {
   pause(): void;
   togglePlay(): void;
   destroy(): void;
-  addListener(event: string, run: (e: { data: { isPaused: boolean; position: number; duration: number } }) => void): void;
+  addListener(
+    event: string,
+    run: (e: { data: { isPaused: boolean; position: number; duration: number } }) => void,
+  ): void;
 };
 type Api = { createController(el: HTMLElement, options: object, done: (c: Controller) => void): void };
 
 const OFF: State = { song: null, status: "loading", paused: true, ended: false, leaving: false, silent: new Set() };
 const WAIT = 8000;
-export const LEAVING = 300; // ms the card takes to slide away
+const LEAVING = 300; // ms the card takes to slide away
 let state = OFF;
 let api: Promise<Api> | undefined;
 let controller: Controller | undefined;
-let version = 0;
-let loaded = "";
+let version = 0; // place in the versions of the song
+let loaded = ""; // Spotify ID
 let everReady = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let leaving: ReturnType<typeof setTimeout> | undefined;
@@ -55,8 +67,12 @@ export function followProgress(run: (progress: number) => void) {
   return () => void followers.delete(run);
 }
 
+function listen(run: () => void) {
+  listeners.add(run);
+  return () => void listeners.delete(run);
+}
 export const usePlayer = () =>
-  useSyncExternalStore((run) => { listeners.add(run); return () => void listeners.delete(run); }, () => state, () => OFF);
+  useSyncExternalStore(listen, () => state, () => OFF);
 
 /** The first and only place that contacts Spotify. Runs only after someone pressed play. */
 function loadApi(): Promise<Api> {
@@ -68,10 +84,16 @@ function loadApi(): Promise<Api> {
       reject(new Error("Spotify didn't load"));
     };
     const timer = setTimeout(fail, WAIT);
-    (window as any).onSpotifyIframeApiReady = (found: Api) => { clearTimeout(timer); resolve(found); };
+    (window as any).onSpotifyIframeApiReady = (found: Api) => {
+      clearTimeout(timer);
+      resolve(found);
+    };
     script.src = "https://open.spotify.com/embed/iframe-api/v1";
     script.async = true;
-    script.onerror = () => { clearTimeout(timer); fail(); };
+    script.onerror = () => {
+      clearTimeout(timer);
+      fail();
+    };
     document.body.append(script);
   }));
 }
@@ -80,7 +102,8 @@ const uri = (id: string) => `spotify:track:${id}`;
 
 /** Starts a song, or pauses and resumes it if it's the current one. */
 export function play(song: Song) {
-  if (state.song?.id === song.id && state.status === "ready") return state.ended ? controller?.playFromStart() : controller?.togglePlay();
+  if (state.song?.id === song.id && state.status === "ready")
+    return state.ended ? controller?.playFromStart() : controller?.togglePlay();
   clearTimeout(leaving);
   const loading = state.song && state.status === "loading" && !controller;
   version = 0;
@@ -109,7 +132,8 @@ function nextVersion() {
   const { song } = state;
   if (!song) return;
   if (!controller) return fail("failed");
-  if (++version < song.versions.length) return load();
+  version++;
+  if (version < song.versions.length) return load();
   fail("silent");
 }
 
@@ -120,7 +144,8 @@ function fail(status: "failed" | "silent") {
 }
 
 async function open() {
-  const mine = ++visit;
+  visit++;
+  const mine = visit;
   everReady = false;
   try {
     const found = await loadApi();
@@ -143,14 +168,18 @@ async function open() {
         }
         set({ status: "ready" });
       });
-      c.addListener("error", () => { if (mine === visit) nextVersion(); });
+      c.addListener("error", () => {
+        if (mine === visit) nextVersion();
+      });
       c.addListener("playback_update", (e) => {
         if (mine !== visit) return;
+        const { isPaused, position, duration } = e.data;
         // A loaded song without a length is still on its way
-        if (state.status === "ready" && e.data.duration > 0) setProgress(Math.min(1, e.data.position / e.data.duration));
+        const started = state.status === "ready" && duration > 0;
+        if (started) setProgress(Math.min(1, position / duration));
         // At the end Spotify says nothing about a pause, only that the position is the length
-        const ended = state.status === "ready" && e.data.duration > 0 && e.data.position >= e.data.duration - 20;
-        const paused = e.data.isPaused || ended;
+        const ended = started && position >= duration - 20;
+        const paused = isPaused || ended;
         if (paused !== state.paused || ended !== state.ended) set({ paused, ended });
       });
     });
@@ -178,8 +207,9 @@ export function close() {
   } catch {}
   clearTimeout(timer);
   set({ song: null, paused: true, ended: false, leaving: true });
+  const slide = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : LEAVING;
   leaving = setTimeout(() => {
     drop();
     set({ status: "loading", leaving: false });
-  }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : LEAVING);
+  }, slide);
 }

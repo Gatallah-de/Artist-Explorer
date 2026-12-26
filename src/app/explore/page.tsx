@@ -1,3 +1,5 @@
+// The record crate with the ways to explore.
+// Next.js shows it at /explore.
 import type { Metadata } from "next";
 import Connect from "@/components/Connect";
 import Crate, { type Sleeve } from "@/components/Crate";

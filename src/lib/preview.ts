@@ -1,3 +1,5 @@
+// Title, text and picture for link previews in WhatsApp, Discord and others.
+// Used by every page.
 import type { Metadata } from "next";
 
 type Text = { title: string; description: string };

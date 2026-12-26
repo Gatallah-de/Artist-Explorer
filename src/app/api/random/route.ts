@@ -1,3 +1,5 @@
+// A random record for other programs, such as a Discord bot. Described in the README.
+// Asked by other programs only.
 import { NextRequest, NextResponse } from "next/server";
 import { answerOf, anyRecord } from "@/server/days";
 import { tooMany } from "@/server/limit";
