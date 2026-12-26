@@ -17,6 +17,7 @@ import TrackRow from "@/components/TrackRow";
 import TryAgain from "@/components/TryAgain";
 import { cleanText, saysYears } from "@/lib/bio";
 import { isMbid, isSpotifyId, plain } from "@/lib/ids";
+import { preview } from "@/lib/preview";
 import { deadline, inTime, within } from "@/server/cache";
 import { coloursEach, coloursOf, knownColours, tintOf } from "@/server/colours";
 import { glimpseOf, knownArtist } from "@/server/known";
@@ -38,7 +39,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: artist.name,
     description,
     alternates: { canonical: `/artist/${artist.id}` },
-    openGraph: { title: artist.name, description, ...(cover ? { images: [`/cover/${cover}/640.webp`] } : {}) },
+    openGraph: preview({ title: artist.name, description }, cover),
   };
 }
 

@@ -5,8 +5,11 @@ import Examples from "@/components/Examples";
 import Paint from "@/components/Paint";
 import { Bars, Links, Wheel } from "@/components/SleeveArt";
 import "./explore.css";
+import { preview } from "@/lib/preview";
 
-export const metadata: Metadata = { title: "Explore", description: "Search covers by colour, travel through the years, or see which albums connect two people.", alternates: { canonical: "/explore" } };
+const title = "Explore";
+const description = "Search covers by colour, travel through the years, or see which albums connect two people.";
+export const metadata: Metadata = { title, description, alternates: { canonical: "/explore" }, openGraph: preview({ title: `${title} — Back Cover`, description }) };
 
 const SLEEVES: Sleeve[] = [
   { title: "How are they connected?", href: "#connect", colour: "#33335c", label: "#c8402f", art: <Links /> },
